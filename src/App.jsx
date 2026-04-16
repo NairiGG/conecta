@@ -224,18 +224,29 @@ const CONTACTS = RAW_CONTACTS.map(c => ({ ...c, warmth: computeWarmth(c) }))
 
 // Seed goals
 const GOAL_CATEGORIES = ['Fundraising', 'Partnerships', 'Team', 'Network', 'Business Dev', 'Personal', 'Learning', 'Other']
+const PRIORITY_META = {
+  High:   { color: '#ef4444', bg: 'rgba(239,68,68,0.12)',   label: 'High'   },
+  Medium: { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)',  label: 'Medium' },
+  Low:    { color: '#6b7280', bg: 'rgba(107,114,128,0.12)', label: 'Low'    },
+}
 const INITIAL_GOALS = [
-  { id: 'g1', title: 'Close Series A', category: 'Fundraising', progress: 65, target: '2026-06-30', contactIds: [2, 6], notes: 'Term sheet from Sequoia in hand. Finalizing legal review.' },
-  { id: 'g2', title: 'Sign 3 Enterprise Partnerships', category: 'Partnerships', progress: 33, target: '2026-09-30', contactIds: [3], notes: 'Salesforce partnership in LOI phase. 2 more prospects needed.' },
-  { id: 'g3', title: 'Build Technical Advisory Board', category: 'Team', progress: 50, target: '2026-06-30', contactIds: [4], notes: 'James Okafor as first advisor. Need 1 more for ML/AI.' },
-  { id: 'g4', title: 'Reach 50 Strong Relationships', category: 'Network', progress: 16, target: '2026-12-31', contactIds: [], notes: '8 contacts now. Target 50 with avg warmth > 60.' },
+  { id: 'g1', title: 'Close Series A', category: 'Fundraising', priority: 'High', progress: 65, target: '2026-06-30', contactIds: [2, 6], tags: ['investor', 'vip', 'series-a', 'fintech'], description: 'Secure $8M Series A led by Sequoia. Close by June 30.', notes: 'Term sheet from Sequoia in hand. Finalizing legal review.' },
+  { id: 'g2', title: 'Sign 3 Enterprise Partnerships', category: 'Partnerships', priority: 'High', progress: 33, target: '2026-09-30', contactIds: [3], tags: ['partnership', 'enterprise', 'salesforce'], description: 'Land 3 strategic enterprise partnerships to strengthen distribution.', notes: 'Salesforce partnership in LOI phase. 2 more prospects needed.' },
+  { id: 'g3', title: 'Build Technical Advisory Board', category: 'Team', priority: 'Medium', progress: 50, target: '2026-06-30', contactIds: [4], tags: ['advisor', 'technical', 'peer-cto'], description: 'Recruit 2 experienced technical advisors (AI/ML and distributed systems).', notes: 'James Okafor as first advisor. Need 1 more for ML/AI.' },
+  { id: 'g4', title: 'Reach 50 Strong Relationships', category: 'Network', priority: 'Low', progress: 16, target: '2026-12-31', contactIds: [], tags: ['connector', 'community'], description: 'Expand network to 50 warm relationships (warmth > 60).', notes: '8 contacts now. Target 50 with avg warmth > 60.' },
 ]
 
 // Seed notes (shown in NotesPage)
 const INITIAL_NOTES = [
-  { id: 'n1', contactId: 1, date: '2026-04-12', tags: ['fintech', 'series-a'], body: 'Sarah thinks we should focus on enterprise before consumer. Mentioned Marcus is actively looking for fintech deals this quarter. Follow up with a more detailed GTM breakdown.' },
-  { id: 'n2', contactId: 2, date: '2026-04-01', tags: ['investor', 'term-sheet'], body: 'Marcus walked through liquidation preferences and pro-rata rights. He wants 1x non-participating. Board seat is on the table. Need to align with co-founder before counter.' },
-  { id: 'n3', contactId: 4, date: '2026-03-10', tags: ['technical', 'architecture'], body: 'James recommends gRPC for internal services but REST for public API. Suggested Kafka for event sourcing. Will send over his architecture decision record template.' },
+  { id: 'n1', contactId: 1, date: '2026-04-12', tags: ['fintech', 'series-a'], pinned: true, body: 'Sarah thinks we should focus on enterprise before consumer. Mentioned Marcus is actively looking for fintech deals this quarter. Follow up with a more detailed GTM breakdown.' },
+  { id: 'n2', contactId: 2, date: '2026-04-01', tags: ['investor', 'term-sheet'], pinned: false, body: 'Marcus walked through liquidation preferences and pro-rata rights. He wants 1x non-participating. Board seat is on the table. Need to align with co-founder before counter.' },
+  { id: 'n3', contactId: 4, date: '2026-03-10', tags: ['technical', 'architecture'], pinned: false, body: 'James recommends gRPC for internal services but REST for public API. Suggested Kafka for event sourcing. Will send over his architecture decision record template.' },
+]
+
+const INITIAL_DRAFTS = [
+  { id: 'd1', contactId: 1, subject: 'Following up on deck feedback', body: "Hey Sarah,\n\nThanks again for the time last week and the thoughtful feedback on the deck. I've incorporated your suggestions around the market sizing slide and added the cohort retention data you asked for.\n\nWould love 30 mins to walk you through the updated version. Are you free this week?\n\nBest,\nNag", tone: 'friendly', lastEdited: '2026-04-14' },
+  { id: 'd2', contactId: 2, subject: 'Term sheet clarification', body: "Marcus,\n\nWanted to follow up on the liquidation preference clause we discussed on Tuesday. Our counsel has reviewed the current 1x non-participating structure and we're aligned on it. The main outstanding item is the pro-rata rights threshold — we'd like to propose $500K minimum rather than $250K.\n\nLet me know if you'd like to schedule a quick call.\n\nBest,\nNag", tone: 'professional', lastEdited: '2026-04-13' },
+  { id: 'd3', contactId: 5, subject: 'Intro to Brian at HubSpot', body: "Elena,\n\nFollowing up on that intro you mentioned to Brian Chen at HubSpot. Given our PLG motion and HubSpot's partner ecosystem, I think there's a real fit.\n\nIf you're still happy to make the intro, I can send over a short blurb about what we're building.\n\nThanks!\nNag", tone: 'friendly', lastEdited: '2026-04-10' },
 ]
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -2373,68 +2384,266 @@ function MeetingsPage({ contacts }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // DRAFTS PAGE
 // ══════════════════════════════════════════════════════════════════════════════
-function DraftsPage({ contacts }) {
-  const drafts = contacts.flatMap(c => c.drafts.map(d => ({ ...d, contact: c })))
-  const [active, setActive] = useState(drafts[0] || null)
+const TONE_OPTIONS = ['professional', 'friendly', 'casual', 'formal', 'concise']
+
+function DraftsPage({ contacts, drafts, onAddDraft, onUpdateDraft, onDeleteDraft }) {
+  const [activeDraftId, setActiveDraftId] = useState(drafts[0]?.id || null)
+  const [editingFields, setEditingFields] = useState({})  // draftId → { subject, body, tone }
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [showNewForm, setShowNewForm]     = useState(false)
+  const [newForm, setNewForm]             = useState({ contactId: '', subject: '', body: '', tone: 'professional' })
+
+  const contactMap = Object.fromEntries(contacts.map(c => [c.id, c]))
+
+  const activeDraft = drafts.find(d => d.id === activeDraftId) || drafts[0] || null
+
+  // When a draft is selected, seed its edit buffer if not already there
+  const openDraft = (d) => {
+    setActiveDraftId(d.id)
+    if (!editingFields[d.id]) {
+      setEditingFields(prev => ({ ...prev, [d.id]: { subject: d.subject, body: d.body, tone: d.tone } }))
+    }
+    setShowNewForm(false)
+  }
+
+  const getEdits = (d) => editingFields[d.id] || { subject: d.subject, body: d.body, tone: d.tone }
+
+  const isDirty = (d) => {
+    const e = editingFields[d.id]
+    if (!e) return false
+    return e.subject !== d.subject || e.body !== d.body || e.tone !== d.tone
+  }
+
+  const saveDraft = (d) => {
+    const e = editingFields[d.id]
+    if (!e) return
+    onUpdateDraft({ ...d, ...e, lastEdited: APP_TODAY.toISOString().split('T')[0] })
+    setEditingFields(prev => { const n = { ...prev }; delete n[d.id]; return n })
+  }
+
+  const discardEdits = (d) => {
+    setEditingFields(prev => { const n = { ...prev }; delete n[d.id]; return n })
+  }
+
+  const deleteDraft = (id) => {
+    onDeleteDraft(id)
+    setConfirmDelete(null)
+    const remaining = drafts.filter(d => d.id !== id)
+    setActiveDraftId(remaining[0]?.id || null)
+  }
+
+  const handleCreate = () => {
+    if (!newForm.subject.trim() && !newForm.body.trim()) return
+    const d = {
+      id: `d${Date.now()}`,
+      contactId: newForm.contactId ? Number(newForm.contactId) : null,
+      subject: newForm.subject.trim() || '(No subject)',
+      body: newForm.body,
+      tone: newForm.tone,
+      lastEdited: APP_TODAY.toISOString().split('T')[0],
+    }
+    onAddDraft(d)
+    setNewForm({ contactId: '', subject: '', body: '', tone: 'professional' })
+    setShowNewForm(false)
+    setActiveDraftId(d.id)
+  }
+
+  const wordCount = (text) => text.trim() ? text.trim().split(/\s+/).length : 0
+
+  const inp = 'w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 outline-none focus:border-blue-500'
+
   return (
     <div className="flex h-full overflow-hidden" style={{ background: '#08172a' }}>
-      <div className="w-72 flex-shrink-0 overflow-y-auto" style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}>
-        <div className="px-5 py-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-          <h1 className="text-white text-lg font-bold">Drafts</h1>
-          <p className="text-gray-500 text-xs mt-1">{drafts.length} saved</p>
-        </div>
-        <div className="divide-y divide-white/5">
-          {drafts.map((d, i) => (
-            <div key={i} onClick={() => setActive(d)}
-              className={`px-5 py-4 cursor-pointer transition-colors ${active === d ? 'bg-blue-900/30' : 'hover:bg-white/5'}`}>
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                  style={{ background: tm(d.contact.warmth).fill }}>
-                  {d.contact.initials}
-                </div>
-                <span className="text-white text-sm font-medium truncate">{d.contact.name}</span>
-              </div>
-              <div className="text-blue-300 text-xs truncate">{d.subject}</div>
-              <div className="text-gray-600 text-xs mt-1 truncate">{d.preview}</div>
+      {/* ── Left panel: draft list ── */}
+      <div className="w-72 flex-shrink-0 flex flex-col" style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-4 py-4 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="flex items-center justify-between mb-0">
+            <div>
+              <h1 className="text-white text-base font-bold">Drafts</h1>
+              <p className="text-gray-500 text-xs mt-0.5">{drafts.length} saved</p>
             </div>
-          ))}
-          {drafts.length === 0 && <div className="px-5 py-6 text-gray-600 text-sm">No drafts yet</div>}
+            <button onClick={() => { setShowNewForm(true); setActiveDraftId(null) }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors">
+              <IcoPlus size={12} /> New
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto divide-y divide-white/5">
+          {drafts.map(d => {
+            const contact = d.contactId ? contactMap[d.contactId] : null
+            const dirty   = isDirty(d)
+            return (
+              <div key={d.id} onClick={() => openDraft(d)}
+                className={`px-4 py-3.5 cursor-pointer transition-colors relative ${activeDraftId === d.id && !showNewForm ? 'bg-blue-900/25 border-l-2 border-blue-500' : 'hover:bg-white/5'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  {contact ? (
+                    <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                      style={{ background: tm(contact.warmth).fill }}>
+                      {contact.initials[0]}
+                    </div>
+                  ) : (
+                    <div className="w-5 h-5 rounded-full bg-gray-700 flex-shrink-0" />
+                  )}
+                  <span className="text-white text-xs font-medium truncate flex-1">{contact?.name || 'No contact'}</span>
+                  {dirty && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" title="Unsaved changes" />}
+                </div>
+                <div className="text-blue-300 text-xs truncate">{getEdits(d).subject || '(No subject)'}</div>
+                <div className="text-gray-600 text-xs mt-0.5">{d.lastEdited ? daysAgo(d.lastEdited) : ''}</div>
+              </div>
+            )
+          })}
+          {drafts.length === 0 && !showNewForm && (
+            <div className="px-5 py-8 text-gray-600 text-sm text-center">No drafts yet</div>
+          )}
         </div>
       </div>
-      <div className="flex-1 flex flex-col">
-        {active ? (
-          <>
-            <div className="px-6 py-4 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-gray-400 text-sm">To:</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                    style={{ background: tm(active.contact.warmth).fill }}>
-                    {active.contact.initials}
-                  </div>
-                  <span className="text-white text-sm">{active.contact.name} &lt;{active.contact.email}&gt;</span>
+
+      {/* ── Right panel: editor ── */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {showNewForm ? (
+          /* ── New draft form ── */
+          <div className="flex flex-col h-full">
+            <div className="px-6 py-4 flex-shrink-0 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <h2 className="text-white font-semibold text-sm">New Draft</h2>
+              <button onClick={() => setShowNewForm(false)} className="text-gray-400 hover:text-white transition-colors p-1 rounded"><IcoX /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div>
+                <label className="text-gray-500 text-xs block mb-1">To (contact)</label>
+                <select value={newForm.contactId} onChange={e => setNewForm(f => ({ ...f, contactId: e.target.value }))} className={inp}>
+                  <option value="">— No contact —</option>
+                  {contacts.map(c => <option key={c.id} value={c.id}>{c.name} — {c.email}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-gray-500 text-xs block mb-1">Subject</label>
+                <input value={newForm.subject} onChange={e => setNewForm(f => ({ ...f, subject: e.target.value }))}
+                  placeholder="Email subject…" className={inp} />
+              </div>
+              <div>
+                <label className="text-gray-500 text-xs block mb-1">Tone</label>
+                <div className="flex gap-2 flex-wrap">
+                  {TONE_OPTIONS.map(t => (
+                    <button key={t} onClick={() => setNewForm(f => ({ ...f, tone: t }))}
+                      className={`px-3 py-1 rounded-full text-xs capitalize transition-all ${newForm.tone === t ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}>
+                      {t}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 text-sm">Subject:</span>
-                <span className="text-white text-sm">{active.subject}</span>
+              <div>
+                <label className="text-gray-500 text-xs block mb-1">Body</label>
+                <textarea value={newForm.body} onChange={e => setNewForm(f => ({ ...f, body: e.target.value }))}
+                  placeholder="Start writing…" rows={12}
+                  className={inp + ' resize-none leading-relaxed font-mono text-xs'} />
+                <div className="text-gray-600 text-xs mt-1">{wordCount(newForm.body)} words</div>
               </div>
             </div>
-            <div className="flex-1 p-6">
-              <div className="text-gray-300 text-sm leading-relaxed">{active.preview}</div>
-              <div className="text-gray-600 text-xs mt-3">Continue editing in your mail client…</div>
-            </div>
             <div className="px-6 py-4 flex gap-3 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-              <button className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors">Send</button>
-              <button className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">Edit</button>
-              <button className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors ml-auto">Delete</button>
+              <button onClick={handleCreate} disabled={!newForm.subject.trim() && !newForm.body.trim()}
+                className="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                Save Draft
+              </button>
+              <button onClick={() => setShowNewForm(false)} className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">
+                Cancel
+              </button>
             </div>
-          </>
+          </div>
+        ) : activeDraft ? (
+          /* ── Draft editor ── */
+          (() => {
+            const d       = activeDraft
+            const e       = getEdits(d)
+            const contact = d.contactId ? contactMap[d.contactId] : null
+            const dirty   = isDirty(d)
+            const wc      = wordCount(e.body)
+            return (
+              <div className="flex flex-col h-full">
+                {/* Header */}
+                <div className="px-6 py-3.5 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div className="flex items-center gap-3 mb-2.5">
+                    {contact && (
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                          style={{ background: tm(contact.warmth).fill, border: `1.5px solid ${tm(contact.warmth).color}` }}>
+                          {contact.initials}
+                        </div>
+                        <div>
+                          <span className="text-white text-xs font-medium">{contact.name}</span>
+                          <span className="text-gray-500 text-xs ml-2">{contact.email}</span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="ml-auto flex items-center gap-2">
+                      <span className="text-gray-600 text-xs">Last edited {d.lastEdited ? daysAgo(d.lastEdited) : '—'}</span>
+                      {dirty && <span className="text-amber-400 text-xs">● unsaved</span>}
+                    </div>
+                  </div>
+                  {/* Subject line — editable */}
+                  <input
+                    value={e.subject}
+                    onChange={ev => setEditingFields(prev => ({ ...prev, [d.id]: { ...getEdits(d), subject: ev.target.value } }))}
+                    placeholder="Subject…"
+                    className="w-full bg-transparent text-white text-sm font-semibold placeholder-gray-600 outline-none border-b border-transparent focus:border-white/20 pb-0.5 transition-colors"
+                  />
+                </div>
+
+                {/* Tone selector */}
+                <div className="px-6 py-2 flex items-center gap-2 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <span className="text-gray-600 text-xs mr-1">Tone:</span>
+                  {TONE_OPTIONS.map(t => (
+                    <button key={t} onClick={() => setEditingFields(prev => ({ ...prev, [d.id]: { ...getEdits(d), tone: t } }))}
+                      className={`px-2.5 py-0.5 rounded-full text-xs capitalize transition-all ${e.tone === t ? 'bg-blue-600/60 text-blue-200' : 'text-gray-500 hover:text-gray-300'}`}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Body — editable */}
+                <div className="flex-1 overflow-hidden p-6">
+                  <textarea
+                    value={e.body}
+                    onChange={ev => setEditingFields(prev => ({ ...prev, [d.id]: { ...getEdits(d), body: ev.target.value } }))}
+                    className="w-full h-full bg-transparent text-gray-200 text-sm leading-relaxed outline-none resize-none font-mono placeholder-gray-600"
+                    placeholder="Start writing…"
+                    spellCheck
+                  />
+                </div>
+
+                {/* Footer */}
+                <div className="px-6 py-3.5 flex items-center gap-3 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+                  <span className="text-gray-600 text-xs">{wc} {wc === 1 ? 'word' : 'words'}</span>
+                  <div className="flex gap-2 ml-auto">
+                    {dirty && (
+                      <button onClick={() => discardEdits(d)} className="px-3 py-1.5 rounded-lg text-gray-400 text-xs hover:bg-white/15 transition-colors" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                        Discard
+                      </button>
+                    )}
+                    <button onClick={() => saveDraft(d)} disabled={!dirty}
+                      className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-colors ${dirty ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-white/5 text-gray-600 cursor-not-allowed'}`}>
+                      Save
+                    </button>
+                    {confirmDelete === d.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-gray-400 text-xs">Delete?</span>
+                        <button onClick={() => deleteDraft(d.id)} className="text-xs px-2 py-1 rounded bg-red-700 text-white hover:bg-red-600">Yes</button>
+                        <button onClick={() => setConfirmDelete(null)} className="text-xs px-2 py-1 rounded bg-white/10 text-gray-300">No</button>
+                      </div>
+                    ) : (
+                      <button onClick={() => setConfirmDelete(d.id)} className="px-3 py-1.5 rounded-lg bg-white/5 text-gray-500 text-xs hover:text-red-400 hover:bg-white/10 transition-colors">
+                        <IcoTrash size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          })()
         ) : (
           <div className="flex-1 flex items-center justify-center text-gray-600">
             <div className="text-center">
               <div className="text-4xl mb-3">✉️</div>
-              <div className="text-sm">Select a draft to preview</div>
+              <div className="text-sm">Select a draft or create a new one</div>
             </div>
           </div>
         )}
@@ -2453,26 +2662,34 @@ const CATEGORY_COLORS = {
 }
 
 function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
-  const EMPTY_FORM = { title: '', category: 'Network', progress: 0, target: '', contactIds: [], notes: '' }
-  const [editing, setEditing]   = useState(null)   // goal id being edited, or 'new'
-  const [form, setForm]         = useState(EMPTY_FORM)
+  const EMPTY_FORM = { title: '', description: '', category: 'Network', priority: 'Medium', progress: 0, target: '', contactIds: [], tags: '', notes: '' }
+  const [editing, setEditing]          = useState(null)
+  const [form, setForm]                = useState(EMPTY_FORM)
   const [confirmDelete, setConfirmDelete] = useState(null)
 
   const contactMap = Object.fromEntries(contacts.map(c => [c.id, c]))
 
   const startEdit = (g) => {
-    setForm({ title: g.title, category: g.category, progress: g.progress, target: g.target, contactIds: g.contactIds || [], notes: g.notes || '' })
+    setForm({
+      title: g.title, description: g.description || '', category: g.category,
+      priority: g.priority || 'Medium', progress: g.progress,
+      target: g.target, contactIds: g.contactIds || [],
+      tags: (g.tags || []).join(', '), notes: g.notes || '',
+    })
     setEditing(g.id)
   }
-  const startNew = () => {
-    setForm(EMPTY_FORM)
-    setEditing('new')
-  }
+  const startNew  = () => { setForm(EMPTY_FORM); setEditing('new') }
   const cancelEdit = () => { setEditing(null); setForm(EMPTY_FORM) }
 
   const saveGoal = () => {
     if (!form.title.trim()) return
-    const payload = { ...form, title: form.title.trim(), notes: form.notes.trim() }
+    const payload = {
+      ...form,
+      title:       form.title.trim(),
+      description: form.description.trim(),
+      notes:       form.notes.trim(),
+      tags:        form.tags.split(',').map(s => s.trim()).filter(Boolean),
+    }
     if (editing === 'new') {
       onAddGoal({ ...payload, id: `g${Date.now()}` })
     } else {
@@ -2484,20 +2701,21 @@ function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
   const toggleContact = (id) => {
     setForm(f => ({
       ...f,
-      contactIds: f.contactIds.includes(id) ? f.contactIds.filter(x => x !== id) : [...f.contactIds, id]
+      contactIds: f.contactIds.includes(id) ? f.contactIds.filter(x => x !== id) : [...f.contactIds, id],
     }))
   }
 
   const inp = 'w-full bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 outline-none focus:border-blue-500'
 
-  // Edit / new goal form
+  // ── Edit / New form ─────────────────────────────────────────────────────────
   if (editing) {
-    const color = CATEGORY_COLORS[form.category] || '#6b7280'
+    const catColor = CATEGORY_COLORS[form.category] || '#6b7280'
+    const priMeta  = PRIORITY_META[form.priority]   || PRIORITY_META.Medium
     return (
       <div className="h-full overflow-y-auto" style={{ background: '#08172a' }}>
         <div className="max-w-xl mx-auto p-6">
           <div className="flex items-center gap-3 mb-6">
-            <button onClick={cancelEdit} className="text-gray-500 hover:text-gray-300 transition-colors">
+            <button onClick={cancelEdit} className="text-gray-500 hover:text-gray-300 transition-colors p-1">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <h1 className="text-white font-bold text-lg">{editing === 'new' ? 'New Goal' : 'Edit Goal'}</h1>
@@ -2506,30 +2724,48 @@ function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
             <div>
               <label className="text-gray-400 text-xs block mb-1">Goal Title *</label>
               <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                placeholder="e.g. Close Series A" className={inp} />
+                placeholder="e.g. Close Series A" className={inp} autoFocus />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-gray-400 text-xs block mb-1">Description</label>
+              <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                rows={2} placeholder="What does success look like?" className={inp + ' resize-none'} />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-gray-400 text-xs block mb-1">Category</label>
-                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                  className={inp}>
+                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inp}>
                   {GOAL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
+                <label className="text-gray-400 text-xs block mb-1">Priority</label>
+                <select value={form.priority} onChange={e => setForm(f => ({ ...f, priority: e.target.value }))} className={inp}>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <div>
                 <label className="text-gray-400 text-xs block mb-1">Target Date</label>
-                <input type="date" value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))}
-                  className={inp} />
+                <input type="date" value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))} className={inp} />
               </div>
             </div>
             <div>
-              <label className="text-gray-400 text-xs block mb-2">Progress: <span className="font-bold" style={{ color }}>{form.progress}%</span></label>
+              <label className="text-gray-400 text-xs block mb-2">
+                Progress: <span className="font-bold" style={{ color: catColor }}>{form.progress}%</span>
+              </label>
               <input type="range" min="0" max="100" value={form.progress}
                 onChange={e => setForm(f => ({ ...f, progress: Number(e.target.value) }))}
                 className="w-full accent-blue-500" />
               <div className="w-full h-2 rounded-full overflow-hidden mt-2" style={{ background: 'rgba(255,255,255,0.08)' }}>
-                <div className="h-full rounded-full transition-all" style={{ width: `${form.progress}%`, background: color, boxShadow: `0 0 8px ${color}66` }} />
+                <div className="h-full rounded-full transition-all" style={{ width: `${form.progress}%`, background: catColor, boxShadow: `0 0 8px ${catColor}66` }} />
               </div>
+            </div>
+            <div>
+              <label className="text-gray-400 text-xs block mb-1">Tags <span className="text-gray-600">(comma-separated — used to match relevant contacts)</span></label>
+              <input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
+                placeholder="e.g. investor, fintech, series-a" className={inp} />
             </div>
             <div>
               <label className="text-gray-400 text-xs block mb-1">Notes</label>
@@ -2574,14 +2810,32 @@ function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
     )
   }
 
-  // Goals list
+  // ── Goals list ──────────────────────────────────────────────────────────────
   const completedGoals = goals.filter(g => g.progress >= 100)
   const activeGoals    = goals.filter(g => g.progress < 100)
+    .sort((a, b) => {
+      const pri = { High: 0, Medium: 1, Low: 2 }
+      return (pri[a.priority] ?? 1) - (pri[b.priority] ?? 1)
+    })
 
   const GoalCard = ({ g }) => {
-    const color = CATEGORY_COLORS[g.category] || '#6b7280'
-    const keyContacts = (g.contactIds || []).map(id => contactMap[id]).filter(Boolean)
+    const catColor = CATEGORY_COLORS[g.category] || '#6b7280'
+    const priMeta  = PRIORITY_META[g.priority]   || PRIORITY_META.Medium
+    const keyContacts  = (g.contactIds || []).map(id => contactMap[id]).filter(Boolean)
     const dueIn = g.target ? Math.round((new Date(g.target) - APP_TODAY) / 86400000) : null
+
+    // Rank contacts by tag overlap with this goal
+    const goalTags = new Set((g.tags || []).map(t => t.toLowerCase()))
+    const rankedContacts = goalTags.size > 0
+      ? [...contacts]
+          .map(c => {
+            const overlap = (c.tags || []).filter(t => goalTags.has(t.toLowerCase())).length
+            return { ...c, overlap }
+          })
+          .filter(c => c.overlap > 0 && !keyContacts.find(k => k.id === c.id))
+          .sort((a, b) => b.overlap - a.overlap || b.warmth - a.warmth)
+          .slice(0, 3)
+      : []
 
     return (
       <div className="rounded-xl p-5 group relative transition-all"
@@ -2602,21 +2856,21 @@ function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
           }
         </div>
 
-        <div className="flex items-start justify-between mb-3 pr-14">
-          <div>
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
+        <div className="flex items-start justify-between mb-3 pr-16">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <h3 className="text-white font-semibold">{g.title}</h3>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: color + '22', color }}>
-                {g.category}
-              </span>
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: catColor + '22', color: catColor }}>{g.category}</span>
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: priMeta.bg, color: priMeta.color }}>{priMeta.label}</span>
               {g.progress >= 100 && <span className="text-xs px-2 py-0.5 rounded-full bg-green-900/40 text-green-400 border border-green-700/40">✓ Done</span>}
             </div>
-            {g.notes && <p className="text-gray-400 text-xs leading-relaxed">{g.notes}</p>}
+            {g.description && <p className="text-gray-300 text-xs leading-relaxed mb-1">{g.description}</p>}
+            {g.notes && <p className="text-gray-500 text-xs leading-relaxed">{g.notes}</p>}
           </div>
         </div>
 
         {/* Progress */}
-        <div className="mb-3">
+        <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-gray-500 text-xs">Progress</span>
             <div className="flex items-center gap-3">
@@ -2625,39 +2879,55 @@ function GoalsPage({ contacts, goals, onAddGoal, onUpdateGoal, onDeleteGoal }) {
                   {dueIn < 0 ? `${Math.abs(dueIn)}d overdue` : dueIn === 0 ? 'Due today' : `${dueIn}d left`} · {fmtDate(g.target)}
                 </span>
               )}
-              <span className="font-bold text-xs" style={{ color }}>{g.progress}%</span>
+              <span className="font-bold text-xs" style={{ color: catColor }}>{g.progress}%</span>
             </div>
           </div>
           <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-            <div className="h-full rounded-full transition-all duration-300" style={{ width: `${g.progress}%`, background: color, boxShadow: `0 0 8px ${color}66` }} />
+            <div className="h-full rounded-full transition-all duration-300" style={{ width: `${g.progress}%`, background: catColor, boxShadow: `0 0 8px ${catColor}66` }} />
           </div>
-          {/* Quick progress buttons */}
           <div className="flex gap-1 mt-2">
             {[0, 25, 50, 75, 100].map(pct => (
               <button key={pct} onClick={() => onUpdateGoal({ ...g, progress: pct })}
-                className={`flex-1 py-0.5 rounded text-xs transition-all ${
-                  g.progress === pct ? 'text-white font-semibold' : 'text-gray-600 hover:text-gray-300'
-                }`}
-                style={{ background: g.progress === pct ? color + '33' : 'transparent' }}>
+                className={`flex-1 py-0.5 rounded text-xs transition-all ${g.progress === pct ? 'text-white font-semibold' : 'text-gray-600 hover:text-gray-300'}`}
+                style={{ background: g.progress === pct ? catColor + '33' : 'transparent' }}>
                 {pct}%
               </button>
             ))}
           </div>
         </div>
 
-        {/* Key contacts */}
-        {keyContacts.length > 0 && (
-          <div className="flex items-center gap-2 mt-2 pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-            <span className="text-gray-600 text-xs">Key contacts:</span>
-            {keyContacts.map(c => (
-              <div key={c.id} className="flex items-center gap-1" title={c.name}>
-                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                  style={{ background: tm(c.warmth).fill, border: `1px solid ${tm(c.warmth).color}` }}>
-                  {c.initials[0]}
-                </div>
-                <span className="text-gray-400 text-xs">{c.name.split(' ')[0]}</span>
+        {/* Key contacts + ranked contacts */}
+        {(keyContacts.length > 0 || rankedContacts.length > 0) && (
+          <div className="pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            {keyContacts.length > 0 && (
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-gray-600 text-xs w-20 flex-shrink-0">Key contacts</span>
+                {keyContacts.map(c => (
+                  <div key={c.id} className="flex items-center gap-1" title={c.name}>
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                      style={{ background: tm(c.warmth).fill, border: `1px solid ${tm(c.warmth).color}` }}>
+                      {c.initials[0]}
+                    </div>
+                    <span className="text-gray-400 text-xs">{c.name.split(' ')[0]}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
+            {rankedContacts.length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="text-gray-600 text-xs w-20 flex-shrink-0">By tag match</span>
+                {rankedContacts.map(c => (
+                  <div key={c.id} className="flex items-center gap-1" title={`${c.name} — ${c.overlap} matching tag${c.overlap > 1 ? 's' : ''}`}>
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white opacity-70"
+                      style={{ background: tm(c.warmth).fill, border: `1px solid ${tm(c.warmth).color}` }}>
+                      {c.initials[0]}
+                    </div>
+                    <span className="text-gray-500 text-xs">{c.name.split(' ')[0]}</span>
+                    <span className="text-gray-700 text-xs">×{c.overlap}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
