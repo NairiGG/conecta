@@ -1,0 +1,2235 @@
+import { useState, useEffect, useRef, useCallback } from 'react'
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════════════════════
+const APP_TODAY = new Date('2026-04-15')
+
+const RAW_CONTACTS = [
+  {
+    id: 1, name: 'Sarah Chen', role: 'VP of Product', company: 'Stripe',
+    initials: 'SC', email: 'sarah.chen@stripe.com', location: 'San Francisco, CA',
+    lastContact: '2026-04-10',
+    meetings: [
+      { date: '2026-04-10', type: '1:1', topic: 'Product roadmap alignment', duration: 60 },
+      { date: '2026-03-22', type: '1:1', topic: 'Career advice session', duration: 45 },
+      { date: '2026-02-14', type: 'group', topic: 'Startup founder dinner', duration: 180 },
+    ],
+    interactions: [
+      { date: '2026-04-12', type: 'email', note: 'Shared article on fintech trends' },
+      { date: '2026-04-08', type: 'linkedin', note: 'Commented on her funding post' },
+      { date: '2026-03-30', type: 'text', note: 'Quick check-in on Series A prep' },
+      { date: '2026-03-22', type: 'meeting', note: '1:1 coffee in SoMa' },
+      { date: '2026-03-10', type: 'email', note: 'Introduced to Marcus Webb at Sequoia' },
+    ],
+    sharedInterests: ['fintech', 'product strategy', 'meditation', 'trail running'],
+    importantDates: { birthday: '1990-03-15', workAnniversary: '2022-01-15' },
+    importance: 9,
+    notes: 'Key ally for Series A. Knows everyone in Bay Area fintech. Introduced me to Marcus.',
+    tags: ['fintech', 'mentor', 'connector'],
+    connections: [2, 4, 6],
+    upcomingMeeting: { date: '2026-04-22', topic: 'Series A strategy', type: '1:1' },
+    drafts: [{ subject: 'Following up on deck feedback', preview: 'Hey Sarah, thanks again for the time last week…' }],
+  },
+  {
+    id: 2, name: 'Marcus Webb', role: 'Partner', company: 'Sequoia Capital',
+    initials: 'MW', email: 'mwebb@sequoia.com', location: 'Menlo Park, CA',
+    lastContact: '2026-04-01',
+    meetings: [
+      { date: '2026-04-01', type: '1:1', topic: 'Series A pitch discussion', duration: 90 },
+      { date: '2026-02-20', type: '1:1', topic: 'Market sizing deep-dive', duration: 60 },
+    ],
+    interactions: [
+      { date: '2026-04-05', type: 'email', note: 'Sent updated pitch deck' },
+      { date: '2026-04-01', type: 'meeting', note: 'Coffee at Sequoia HQ' },
+      { date: '2026-03-15', type: 'linkedin', note: 'Connected via Sarah Chen intro' },
+    ],
+    sharedInterests: ['B2B SaaS', 'enterprise software', 'tennis', 'wine tasting'],
+    importantDates: { birthday: '1978-07-22' },
+    importance: 10,
+    notes: 'Lead partner on our term sheet. Most important relationship right now.',
+    tags: ['investor', 'vip', 'series-a'],
+    connections: [1, 3],
+    upcomingMeeting: { date: '2026-04-18', topic: 'Term sheet review', type: '1:1' },
+    drafts: [{ subject: 'Term sheet clarification', preview: 'Marcus, wanted to follow up on the liquidation preference clause…' }],
+  },
+  {
+    id: 3, name: 'Priya Kapoor', role: 'Head of Partnerships', company: 'Salesforce',
+    initials: 'PK', email: 'p.kapoor@salesforce.com', location: 'New York, NY',
+    lastContact: '2026-03-28',
+    meetings: [
+      { date: '2026-03-28', type: '1:1', topic: 'Partnership framework discussion', duration: 45 },
+      { date: '2026-01-15', type: 'group', topic: 'SaaStr Annual conference', duration: 30 },
+    ],
+    interactions: [
+      { date: '2026-04-02', type: 'email', note: 'Sent enterprise partnership proposal deck' },
+      { date: '2026-03-28', type: 'meeting', note: 'Video call — very positive reaction' },
+      { date: '2026-02-10', type: 'linkedin', note: 'Liked her post on CRM evolution' },
+    ],
+    sharedInterests: ['CRM', 'enterprise partnerships', 'yoga', 'travel hacking'],
+    importantDates: { birthday: '1985-11-03', workAnniversary: '2020-06-01' },
+    importance: 7,
+    notes: 'Potential $2M partnership pipeline. Responded enthusiastically to proposal.',
+    tags: ['partnership', 'enterprise', 'salesforce'],
+    connections: [2, 5],
+    upcomingMeeting: null,
+    drafts: [],
+  },
+  {
+    id: 4, name: 'James Okafor', role: 'CTO', company: 'TechNova',
+    initials: 'JO', email: 'james@technova.io', location: 'Austin, TX',
+    lastContact: '2026-03-10',
+    meetings: [
+      { date: '2026-03-10', type: '1:1', topic: 'Technical architecture review', duration: 60 },
+      { date: '2026-01-20', type: '1:1', topic: 'Engineering team scaling', duration: 75 },
+      { date: '2025-11-05', type: '1:1', topic: 'Eng culture & processes', duration: 60 },
+    ],
+    interactions: [
+      { date: '2026-03-12', type: 'text', note: 'Quick question on gRPC vs REST' },
+      { date: '2026-03-10', type: 'meeting', note: 'Lunch at Uchi in Austin' },
+      { date: '2026-02-28', type: 'email', note: 'Shared hiring resources and JD templates' },
+    ],
+    sharedInterests: ['distributed systems', 'AI/ML', 'distance running', 'chess'],
+    importantDates: { birthday: '1987-05-18', workAnniversary: '2021-03-01' },
+    importance: 8,
+    notes: 'Potential technical advisor. Deep distributed systems expertise.',
+    tags: ['advisor', 'technical', 'peer-cto'],
+    connections: [1, 6, 7],
+    upcomingMeeting: null,
+    drafts: [],
+  },
+  {
+    id: 5, name: 'Elena Vasquez', role: 'CMO', company: 'GrowthLabs',
+    initials: 'EV', email: 'elena@growthlabs.co', location: 'Miami, FL',
+    lastContact: '2026-02-20',
+    meetings: [
+      { date: '2026-02-20', type: '1:1', topic: 'GTM strategy for PLG motion', duration: 60 },
+      { date: '2025-12-10', type: 'group', topic: 'SaaS Marketing Summit panel', duration: 45 },
+    ],
+    interactions: [
+      { date: '2026-03-01', type: 'linkedin', note: 'Commented on growth framework post' },
+      { date: '2026-02-20', type: 'meeting', note: 'Zoom — great insights on PLG' },
+      { date: '2026-01-15', type: 'email', note: 'Shared competitor positioning analysis' },
+    ],
+    sharedInterests: ['product-led growth', 'content strategy', 'latin dancing', 'cooking'],
+    importantDates: { birthday: '1992-08-30' },
+    importance: 6,
+    notes: 'Great GTM advisor. Strong network in B2C SaaS.',
+    tags: ['marketing', 'gtm', 'advisor'],
+    connections: [3, 8],
+    upcomingMeeting: null,
+    drafts: [{ subject: 'Intro to Brian at HubSpot', preview: 'Elena, following up on that intro you mentioned…' }],
+  },
+  {
+    id: 6, name: 'David Park', role: 'Angel Investor', company: 'Independent',
+    initials: 'DP', email: 'david.park@protonmail.com', location: 'Seattle, WA',
+    lastContact: '2026-01-30',
+    meetings: [
+      { date: '2026-01-30', type: '1:1', topic: 'Intro call — business overview', duration: 45 },
+      { date: '2025-10-15', type: 'group', topic: 'Angel Capital Association event', duration: 60 },
+    ],
+    interactions: [
+      { date: '2026-02-15', type: 'email', note: 'Sent executive summary + cap table' },
+      { date: '2026-01-30', type: 'meeting', note: 'Coffee at Starbucks Reserve in Seattle' },
+    ],
+    sharedInterests: ['angel investing', 'fintech startups', 'golf', 'landscape photography'],
+    importantDates: { birthday: '1975-12-05' },
+    importance: 7,
+    notes: 'Fintech angel with dry powder. Could co-invest alongside Sequoia.',
+    tags: ['investor', 'angel', 'fintech'],
+    connections: [1, 4],
+    upcomingMeeting: null,
+    drafts: [],
+  },
+  {
+    id: 7, name: 'Nina Roberts', role: 'VP of Enterprise Sales', company: 'CloudBase',
+    initials: 'NR', email: 'nina.roberts@cloudbase.com', location: 'Chicago, IL',
+    lastContact: '2025-12-15',
+    meetings: [
+      { date: '2025-12-15', type: '1:1', topic: 'Enterprise sales motion deep-dive', duration: 60 },
+    ],
+    interactions: [
+      { date: '2026-01-10', type: 'linkedin', note: 'Connected after SaaStr webinar' },
+      { date: '2025-12-15', type: 'meeting', note: 'Hallway chat → turned into 1hr conversation' },
+    ],
+    sharedInterests: ['enterprise sales', 'MEDDIC methodology', 'cycling', 'true crime podcasts'],
+    importantDates: { birthday: '1988-02-14' },
+    importance: 5,
+    notes: 'Great enterprise sales playbook resource. Knows Fortune 500 buyers.',
+    tags: ['sales', 'enterprise', 'peer'],
+    connections: [4, 8],
+    upcomingMeeting: null,
+    drafts: [],
+  },
+  {
+    id: 8, name: 'Alex Thompson', role: 'Sr. Product Designer', company: 'Figma',
+    initials: 'AT', email: 'alex.t@figma.com', location: 'San Francisco, CA',
+    lastContact: '2025-11-20',
+    meetings: [
+      { date: '2025-11-20', type: '1:1', topic: 'Design system review + feedback', duration: 60 },
+      { date: '2025-09-05', type: 'group', topic: 'Config 2025 design workshop', duration: 120 },
+    ],
+    interactions: [
+      { date: '2026-02-01', type: 'linkedin', note: 'Liked their component library post' },
+      { date: '2025-11-20', type: 'meeting', note: 'Coffee at Sightglass in SoMa' },
+    ],
+    sharedInterests: ['UX systems design', 'design tokens', 'skateboarding', 'indie music'],
+    importantDates: { birthday: '1995-06-12' },
+    importance: 5,
+    notes: 'Sharp designer. Could be future hire or design advisor.',
+    tags: ['design', 'potential-hire', 'community'],
+    connections: [5, 7],
+    upcomingMeeting: null,
+    drafts: [],
+  },
+]
+
+function computeWarmth(c) {
+  const daysSince = Math.max(0, (APP_TODAY - new Date(c.lastContact)) / 86400000)
+  const recency = Math.max(0, 30 - daysSince / 5)
+  const cutoff90 = new Date(APP_TODAY); cutoff90.setDate(cutoff90.getDate() - 90)
+  const freq = c.interactions.filter(i => new Date(i.date) >= cutoff90).length
+  const frequency = Math.min(25, freq * 5)
+  const depth = Math.min(20, c.meetings.filter(m => m.type === '1:1').length * 7 + c.meetings.filter(m => m.type === 'group').length * 2)
+  const shared = Math.min(10, c.sharedInterests.length * 2)
+  const imp = (c.importance / 10) * 15
+  return Math.round(Math.min(100, recency + frequency + depth + shared + imp))
+}
+
+const CONTACTS = RAW_CONTACTS.map(c => ({ ...c, warmth: computeWarmth(c) }))
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DESIGN HELPERS
+// ══════════════════════════════════════════════════════════════════════════════
+const getTier = s => s >= 80 ? 'hot' : s >= 60 ? 'warm' : s >= 40 ? 'fading' : 'distant'
+
+const TIER_META = {
+  hot:     { label: 'Hot',     color: '#ef4444', fill: '#7f1d1d', glow: '#ef4444', badge: 'bg-red-900/50 text-red-300 border border-red-700/50',    dot: 'bg-red-400',   ring: 1 },
+  warm:    { label: 'Warm',    color: '#f59e0b', fill: '#78350f', glow: '#f59e0b', badge: 'bg-amber-900/50 text-amber-300 border border-amber-700/50', dot: 'bg-amber-400', ring: 2 },
+  fading:  { label: 'Fading',  color: '#3b82f6', fill: '#1e3a5f', glow: '#3b82f6', badge: 'bg-blue-900/50 text-blue-300 border border-blue-700/50',  dot: 'bg-blue-400',  ring: 3 },
+  distant: { label: 'Distant', color: '#6b7280', fill: '#111827', glow: '#6b7280', badge: 'bg-gray-800/50 text-gray-400 border border-gray-700/50',  dot: 'bg-gray-500',  ring: 4 },
+}
+const tm = s => TIER_META[getTier(s)]
+
+function daysAgo(dateStr) {
+  const d = Math.round((APP_TODAY - new Date(dateStr)) / 86400000)
+  if (d === 0) return 'Today'
+  if (d === 1) return 'Yesterday'
+  if (d < 7) return `${d}d ago`
+  if (d < 30) return `${Math.floor(d / 7)}w ago`
+  if (d < 365) return `${Math.floor(d / 30)}mo ago`
+  return `${Math.floor(d / 365)}y ago`
+}
+
+function fmtDate(s) {
+  return new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function daysUntil(s) {
+  const d = Math.round((new Date(s) - APP_TODAY) / 86400000)
+  if (d < 0) return null
+  if (d === 0) return 'Today'
+  if (d === 1) return 'Tomorrow'
+  return `In ${d}d`
+}
+
+const INTERACTION_ICON = { email: '✉', linkedin: 'in', meeting: '☕', text: '💬' }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ICONS (inline SVG)
+// ══════════════════════════════════════════════════════════════════════════════
+const Svg = ({ d, size = 18, ...p }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    {Array.isArray(d) ? d.map((path, i) => <path key={i} d={path} />) : <path d={d} />}
+  </svg>
+)
+const IcoDash   = () => <Svg d={['M3 3h7v7H3z','M14 3h7v7h-7z','M14 14h7v7h-7z','M3 14h7v7H3z']} />
+const IcoNudge  = () => <Svg d={['M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9','M13.73 21a2 2 0 0 1-3.46 0']} />
+const IcoPeople = () => <Svg d={['M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8','M23 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75']} />
+const IcoNet    = () => <Svg d={['M12 2L2 7l10 5 10-5-10-5','M2 17l10 5 10-5','M2 12l10 5 10-5']} />
+const IcoIntro  = () => <Svg d={['M17 2l4 4-4 4','M3 11V9a4 4 0 0 1 4-4h14','M7 22l-4-4 4-4','M21 13v2a4 4 0 0 1-4 4H3']} />
+const IcoMeet   = () => <Svg d={['M8 2v4','M16 2v4','M3 10h18','M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z']} />
+const IcoDraft  = () => <Svg d={['M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7','M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z']} />
+const IcoGoals  = () => <Svg d={['M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z','M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z','M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z']} />
+const IcoX      = () => <Svg d="M18 6L6 18M6 6l12 12" size={16} />
+const IcoLink   = () => <Svg d={['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71','M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71']} size={16} />
+const IcoPath   = () => <Svg d="M5 9V5H1m4 4a16 16 0 0 1 14 14m0-14V5h4m-4 4a16 16 0 0 0-14 14" size={16} />
+const IcoCursor = () => <Svg d="M5 3l14 9-7 1-4 7-3-17z" size={16} />
+const IcoShield = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+)
+const IcoUpload = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="16 16 12 12 8 16" />
+    <line x1="12" y1="12" x2="12" y2="21" />
+    <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+  </svg>
+)
+const IcoCheck = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+)
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SIDEBAR
+// ══════════════════════════════════════════════════════════════════════════════
+const NAV_ITEMS = [
+  { key: 'Dashboard', Icon: IcoDash },
+  { key: 'Nudges',    Icon: IcoNudge,  badge: '3' },
+  { key: 'People',    Icon: IcoPeople },
+  { key: 'Network',   Icon: IcoNet },
+  { key: 'Intros',    Icon: IcoIntro },
+  { key: 'Meetings',  Icon: IcoMeet },
+  { key: 'Drafts',    Icon: IcoDraft,  badge: '3' },
+  { key: 'Goals',     Icon: IcoGoals },
+  { key: 'Import',    Icon: IcoShield },
+]
+
+function Sidebar({ page, onNav }) {
+  return (
+    <div className="flex flex-col h-full flex-shrink-0"
+      style={{ width: 240, background: '#042C53', borderRight: '1px solid rgba(255,255,255,0.07)' }}>
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-5 py-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+          style={{ background: 'linear-gradient(135deg,#2563eb,#1d4ed8)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2.5" fill="white" />
+            <circle cx="4" cy="5" r="2" fill="white" fillOpacity="0.8" />
+            <circle cx="20" cy="5" r="2" fill="white" fillOpacity="0.8" />
+            <circle cx="4" cy="19" r="2" fill="white" fillOpacity="0.8" />
+            <circle cx="20" cy="19" r="2" fill="white" fillOpacity="0.8" />
+            <line x1="12" y1="12" x2="4" y2="5"  stroke="white" strokeWidth="1.3" strokeOpacity="0.6" />
+            <line x1="12" y1="12" x2="20" y2="5"  stroke="white" strokeWidth="1.3" strokeOpacity="0.6" />
+            <line x1="12" y1="12" x2="4" y2="19"  stroke="white" strokeWidth="1.3" strokeOpacity="0.6" />
+            <line x1="12" y1="12" x2="20" y2="19" stroke="white" strokeWidth="1.3" strokeOpacity="0.6" />
+          </svg>
+        </div>
+        <div>
+          <div className="text-white font-bold text-base leading-none">Conecta</div>
+          <div className="text-blue-300 text-xs mt-0.5 font-medium">Relationship OS</div>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-3 overflow-y-auto space-y-0.5">
+        {NAV_ITEMS.map(({ key, Icon, badge }) => {
+          const active = page === key
+          return (
+            <button key={key} onClick={() => onNav(key)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+                active ? 'bg-blue-600 text-white shadow-lg' : 'text-blue-200 hover:bg-white/10 hover:text-white'
+              }`}>
+              <span className={active ? 'text-white' : 'text-blue-300'}><Icon /></span>
+              <span className="flex-1 text-left">{key}</span>
+              {badge && (
+                <span className="bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none">
+                  {badge}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </nav>
+
+      {/* Footer */}
+      <div className="px-3 py-3" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/10 cursor-pointer">
+          <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">NG</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-white text-sm font-medium truncate">Nag Garza</div>
+            <div className="text-blue-400 text-xs truncate">HBS MBA 2027</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+function WarmthBar({ score, height = 6 }) {
+  const color = tm(score).color
+  return (
+    <div className="w-full rounded-full overflow-hidden" style={{ height, background: 'rgba(255,255,255,0.1)' }}>
+      <div className="h-full rounded-full transition-all" style={{ width: `${score}%`, background: color, boxShadow: `0 0 6px ${color}88` }} />
+    </div>
+  )
+}
+
+function StatCard({ label, value, sub, color = '#3b82f6', icon }) {
+  return (
+    <div className="rounded-xl p-5 flex flex-col gap-3" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+      <div className="flex items-center justify-between">
+        <span className="text-gray-400 text-sm font-medium">{label}</span>
+        <span className="text-xl">{icon}</span>
+      </div>
+      <div>
+        <div className="text-3xl font-bold text-white" style={{ color }}>{value}</div>
+        {sub && <div className="text-gray-500 text-xs mt-1">{sub}</div>}
+      </div>
+    </div>
+  )
+}
+
+function Dashboard({ contacts }) {
+  const avgWarmth = Math.round(contacts.reduce((s, c) => s + c.warmth, 0) / contacts.length)
+  const hotCount = contacts.filter(c => c.warmth >= 80).length
+  const coldCount = contacts.filter(c => c.warmth < 50).length
+
+  // Who to reach out to: high importance + lower warmth + longer since contact
+  const nudges = [...contacts]
+    .map(c => ({ ...c, urgency: (c.importance / 10) * (1 - c.warmth / 100) * Math.min(3, (APP_TODAY - new Date(c.lastContact)) / 86400000 / 30) }))
+    .sort((a, b) => b.urgency - a.urgency)
+    .slice(0, 4)
+
+  // All interactions sorted by date
+  const activity = contacts
+    .flatMap(c => c.interactions.map(i => ({ ...i, contact: c })))
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 8)
+
+  // Upcoming meetings
+  const meetings = contacts
+    .filter(c => c.upcomingMeeting)
+    .map(c => ({ ...c.upcomingMeeting, contact: c }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+
+  // Drafts
+  const drafts = contacts.flatMap(c => c.drafts.map(d => ({ ...d, contact: c })))
+
+  return (
+    <div className="p-6 overflow-y-auto h-full" style={{ background: '#08172a' }}>
+      {/* Header */}
+      <div className="mb-6">
+        <div className="text-gray-400 text-sm mb-1">{fmtDate(APP_TODAY.toISOString())}</div>
+        <h1 className="text-2xl font-bold text-white">Good morning, Nag</h1>
+        <p className="text-gray-400 text-sm mt-1">You have <span className="text-blue-400 font-medium">3 nudges</span>, <span className="text-amber-400 font-medium">2 meetings</span> this week, and <span className="text-blue-400 font-medium">3 drafts</span> ready to send.</p>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <StatCard label="Total Contacts" value={contacts.length} sub="in your network" color="#60a5fa" icon="👥" />
+        <StatCard label="Avg Warmth" value={`${avgWarmth}%`} sub="across all contacts" color={tm(avgWarmth).color} icon="🌡️" />
+        <StatCard label="Hot Contacts" value={hotCount} sub="warmth score 80+" color="#ef4444" icon="🔥" />
+        <StatCard label="Need Attention" value={coldCount} sub="warmth score below 50" color="#f59e0b" icon="⚠️" />
+      </div>
+
+      <div className="grid grid-cols-3 gap-5">
+        {/* Left col (2/3) */}
+        <div className="col-span-2 space-y-5">
+          {/* Who to reach out to */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <h2 className="text-white font-semibold text-sm">Who to Reach Out To</h2>
+              <p className="text-gray-500 text-xs mt-0.5">Prioritized by importance × warmth decay</p>
+            </div>
+            <div className="divide-y divide-white/5">
+              {nudges.map(c => (
+                <div key={c.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-white/5 transition-colors">
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 text-white"
+                    style={{ background: tm(c.warmth).fill, border: `1.5px solid ${tm(c.warmth).color}` }}>
+                    {c.initials}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-white text-sm font-medium">{c.name}</span>
+                      <span className={`text-xs px-1.5 py-0.5 rounded ${tm(c.warmth).badge}`}>{tm(c.warmth).label}</span>
+                    </div>
+                    <div className="text-gray-500 text-xs mt-0.5">{c.role} at {c.company} · last {daysAgo(c.lastContact)}</div>
+                  </div>
+                  <div className="w-20 flex-shrink-0">
+                    <div className="text-xs text-gray-400 mb-1 text-right">{c.warmth}/100</div>
+                    <WarmthBar score={c.warmth} />
+                  </div>
+                  <button className="flex-shrink-0 text-xs px-3 py-1.5 rounded-lg bg-blue-600/30 text-blue-300 hover:bg-blue-600/50 transition-colors border border-blue-600/30">
+                    Draft
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Activity Feed */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <h2 className="text-white font-semibold text-sm">Recent Activity</h2>
+            </div>
+            <div className="divide-y divide-white/5">
+              {activity.map((a, i) => (
+                <div key={i} className="flex items-start gap-3 px-5 py-3 hover:bg-white/5 transition-colors">
+                  <div className="w-7 h-7 rounded-full bg-blue-900/60 border border-blue-700/40 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">
+                    {INTERACTION_ICON[a.type] || '·'}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm text-gray-200">
+                      <span className="text-white font-medium">{a.contact.name}</span>
+                      <span className="text-gray-400"> — {a.note}</span>
+                    </div>
+                    <div className="text-gray-600 text-xs mt-0.5">{fmtDate(a.date)} · {a.type}</div>
+                  </div>
+                  <div className="text-xs text-gray-600 flex-shrink-0">{daysAgo(a.date)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right col (1/3) */}
+        <div className="space-y-5">
+          {/* Upcoming meetings */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <h2 className="text-white font-semibold text-sm">Upcoming Meetings</h2>
+            </div>
+            <div className="divide-y divide-white/5">
+              {meetings.length === 0 ? (
+                <div className="px-5 py-4 text-gray-600 text-sm">No upcoming meetings</div>
+              ) : meetings.map((m, i) => (
+                <div key={i} className="flex items-center gap-3 px-5 py-3.5">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                    style={{ background: tm(m.contact.warmth).fill, border: `1.5px solid ${tm(m.contact.warmth).color}` }}>
+                    {m.contact.initials}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-white text-sm font-medium truncate">{m.contact.name}</div>
+                    <div className="text-gray-500 text-xs truncate">{m.topic}</div>
+                  </div>
+                  <div className="text-xs font-medium flex-shrink-0" style={{ color: '#60a5fa' }}>
+                    {daysUntil(m.date)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Drafts ready */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <h2 className="text-white font-semibold text-sm">Drafts Ready</h2>
+            </div>
+            <div className="divide-y divide-white/5">
+              {drafts.length === 0 ? (
+                <div className="px-5 py-4 text-gray-600 text-sm">No drafts</div>
+              ) : drafts.map((d, i) => (
+                <div key={i} className="px-5 py-3.5 hover:bg-white/5 transition-colors cursor-pointer">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-white text-sm font-medium truncate">{d.contact.name}</span>
+                    <span className="text-gray-600 text-xs ml-2 flex-shrink-0">draft</span>
+                  </div>
+                  <div className="text-blue-300 text-xs font-medium truncate">{d.subject}</div>
+                  <div className="text-gray-500 text-xs mt-1 truncate">{d.preview}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Warmth legend */}
+          <div className="rounded-xl p-5" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <h2 className="text-white font-semibold text-sm mb-3">Warmth Legend</h2>
+            <div className="space-y-2">
+              {Object.entries(TIER_META).map(([key, t]) => (
+                <div key={key} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2.5 h-2.5 rounded-full ${t.dot}`} />
+                    <span className="text-gray-300 text-xs">{t.label}</span>
+                  </div>
+                  <span className="text-gray-500 text-xs">
+                    {key === 'hot' ? '80–100' : key === 'warm' ? '60–79' : key === 'fading' ? '40–59' : '<40'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CONTACT SIDE PANEL
+// ══════════════════════════════════════════════════════════════════════════════
+function ContactPanel({ contact, onClose }) {
+  if (!contact) return null
+  const meta = tm(contact.warmth)
+  return (
+    <div className="flex flex-col h-full overflow-hidden flex-shrink-0" style={{
+      width: 320, background: '#0d1f35', borderLeft: '1px solid rgba(255,255,255,0.08)',
+    }}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+        <h3 className="text-white font-semibold text-sm">Contact Profile</h3>
+        <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors p-1 rounded"><IcoX /></button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {/* Avatar + name */}
+        <div className="px-5 py-5 text-center" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-xl font-bold text-white mb-3"
+            style={{ background: meta.fill, border: `2px solid ${meta.color}`, boxShadow: `0 0 20px ${meta.glow}55` }}>
+            {contact.initials}
+          </div>
+          <div className="text-white font-semibold text-base">{contact.name}</div>
+          <div className="text-gray-400 text-sm mt-0.5">{contact.role}</div>
+          <div className="text-blue-400 text-sm">{contact.company}</div>
+          <div className="text-gray-600 text-xs mt-1">{contact.location}</div>
+
+          {/* Warmth score */}
+          <div className="mt-4">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-gray-400 text-xs">Warmth Score</span>
+              <span className="text-xs font-semibold" style={{ color: meta.color }}>{contact.warmth}/100 · {meta.label}</span>
+            </div>
+            <WarmthBar score={contact.warmth} height={8} />
+          </div>
+
+          {/* Quick actions */}
+          <div className="flex gap-2 mt-4">
+            <button className="flex-1 text-xs py-2 rounded-lg bg-blue-600/30 text-blue-300 border border-blue-600/30 hover:bg-blue-600/50 transition-colors">
+              ✉ Draft
+            </button>
+            <button className="flex-1 text-xs py-2 rounded-lg bg-blue-600/30 text-blue-300 border border-blue-600/30 hover:bg-blue-600/50 transition-colors">
+              📅 Schedule
+            </button>
+          </div>
+        </div>
+
+        {/* Details */}
+        <div className="p-5 space-y-5">
+          {/* Last contact */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Last Contact</div>
+            <div className="text-white text-sm">{fmtDate(contact.lastContact)} <span className="text-gray-500">({daysAgo(contact.lastContact)})</span></div>
+          </div>
+
+          {/* Meetings */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Meeting History</div>
+            <div className="space-y-2">
+              {contact.meetings.map((m, i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <span className="text-xs px-1.5 py-0.5 rounded mt-0.5 flex-shrink-0"
+                    style={{ background: m.type === '1:1' ? '#1e3a5f' : '#1f2937', color: m.type === '1:1' ? '#93c5fd' : '#9ca3af', border: `1px solid ${m.type === '1:1' ? '#1d4ed8' : '#374151'}` }}>
+                    {m.type}
+                  </span>
+                  <div>
+                    <div className="text-gray-300 text-xs">{m.topic}</div>
+                    <div className="text-gray-600 text-xs">{fmtDate(m.date)}{m.duration ? ` · ${m.duration}min` : ''}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Interactions */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Recent Interactions</div>
+            <div className="space-y-2">
+              {contact.interactions.slice(0, 4).map((i, idx) => (
+                <div key={idx} className="flex items-start gap-2">
+                  <span className="w-5 h-5 rounded flex items-center justify-center text-xs flex-shrink-0 mt-0.5"
+                    style={{ background: '#1e3a5f' }}>
+                    {INTERACTION_ICON[i.type] || '·'}
+                  </span>
+                  <div>
+                    <div className="text-gray-300 text-xs">{i.note}</div>
+                    <div className="text-gray-600 text-xs">{fmtDate(i.date)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Shared interests */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Shared Interests</div>
+            <div className="flex flex-wrap gap-1.5">
+              {contact.sharedInterests.map(s => (
+                <span key={s} className="text-xs px-2 py-1 rounded-full bg-blue-900/40 text-blue-300 border border-blue-800/50">{s}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Important dates */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Important Dates</div>
+            {contact.importantDates.birthday && (
+              <div className="text-gray-300 text-xs mb-1">🎂 Birthday: {fmtDate(contact.importantDates.birthday)}</div>
+            )}
+            {contact.importantDates.workAnniversary && (
+              <div className="text-gray-300 text-xs">💼 Work Anniv: {fmtDate(contact.importantDates.workAnniversary)}</div>
+            )}
+          </div>
+
+          {/* Tags */}
+          <div>
+            <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Tags</div>
+            <div className="flex flex-wrap gap-1.5">
+              {contact.tags.map(t => (
+                <span key={t} className="text-xs px-2 py-1 rounded bg-gray-800 text-gray-400 border border-gray-700">#{t}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Notes */}
+          {contact.notes && (
+            <div>
+              <div className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">Notes</div>
+              <p className="text-gray-400 text-xs leading-relaxed">{contact.notes}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// NETWORK GRAPH (canvas)
+// ══════════════════════════════════════════════════════════════════════════════
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+  ctx.lineTo(x + r, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+}
+
+function NetworkGraph({ contacts }) {
+  const containerRef = useRef(null)
+  const canvasRef    = useRef(null)
+  const ctxRef       = useRef(null)
+  const sizeRef      = useRef({ w: 800, h: 600 })
+  const rafRef       = useRef(null)
+
+  // All canvas state lives in refs so rAF loop reads current values without stale closures
+  const nodesRef          = useRef([])
+  const edgesRef          = useRef([])
+  const hoveredRef        = useRef(null)    // node id
+  const selIdRef          = useRef(null)    // selected node id (for glow in rAF)
+  const dragRef           = useRef({ active: false, nodeId: null, ox: 0, oy: 0 })
+  const modeRef           = useRef('default')
+  const connectFirstRef   = useRef(null)    // first node id in connect mode
+  const pathStartRef      = useRef(null)    // start node id in pathfinder
+  const pathIdsRef        = useRef([])      // highlighted path node ids
+
+  // React state for UI (side panel, toolbar)
+  const [selectedContact, setSelectedContact] = useState(null)
+  const [mode, setMode] = useState('default')
+  const [connectStep, setConnectStep] = useState(0)
+  const [pathStatus, setPathStatus] = useState('')
+
+  const initGraph = useCallback(() => {
+    const container = containerRef.current
+    if (!container) return
+    const { width, height } = container.getBoundingClientRect()
+    if (width < 10) return
+    sizeRef.current = { w: width, h: height }
+
+    const cx = width / 2, cy = height / 2
+    const md = Math.min(width, height)
+    // Ring radii — must match the draw-loop constants below
+    const ringR = [md * 0.20, md * 0.34, md * 0.47, md * 0.59]
+
+    const rings = [[], [], [], []]
+    contacts.forEach(c => {
+      rings[TIER_META[getTier(c.warmth)].ring - 1].push(c)
+    })
+
+    const nodes = [{
+      id: 'you', name: 'You', initials: 'YOU',
+      x: cx, y: cy, vx: 0, vy: 0,
+      r: 30, warmth: 100, tier: 'you', fixed: true, contact: null,
+      ringRadius: 0,
+    }]
+
+    // Use a different angular start per ring (golden-angle spacing) so that
+    // single-node rings and 2-node rings don't all land on the vertical axis.
+    const GOLDEN = 2.39996   // ≈ 137.5° in radians
+    rings.forEach((rc, ri) => {
+      const rad    = ringR[ri]
+      const start  = ri * GOLDEN            // each ring starts at a unique angle
+      rc.forEach((c, i) => {
+        const angle = start + (rc.length > 1 ? (i / rc.length) * Math.PI * 2 : 0)
+        const tx = cx + rad * Math.cos(angle)
+        const ty = cy + rad * Math.sin(angle)
+        nodes.push({
+          id: c.id, name: c.name, initials: c.initials,
+          x: tx + (Math.random() - 0.5) * 8,
+          y: ty + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          r: 22, warmth: c.warmth, tier: getTier(c.warmth),
+          fixed: false, contact: c,
+          ringRadius: rad,   // used by radial-spring physics
+        })
+      })
+    })
+    nodesRef.current = nodes
+
+    const edges = []
+    const seen = new Set()
+    contacts.forEach(c => {
+      ;(c.connections || []).forEach(oid => {
+        const key = [Math.min(c.id, oid), Math.max(c.id, oid)].join('-')
+        if (!seen.has(key)) { seen.add(key); edges.push({ id: key, from: c.id, to: oid, custom: false }) }
+      })
+    })
+    contacts.filter(c => c.warmth >= 60).forEach(c => {
+      edges.push({ id: `you-${c.id}`, from: 'you', to: c.id, custom: false })
+    })
+    edgesRef.current = edges
+  }, [contacts])
+
+  // Canvas / resize setup
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const container = containerRef.current
+    if (!canvas || !container) return
+
+    const setup = () => {
+      const rect = container.getBoundingClientRect()
+      if (rect.width < 10) return
+      const dpr = window.devicePixelRatio || 1
+      canvas.width  = rect.width  * dpr
+      canvas.height = rect.height * dpr
+      canvas.style.width  = `${rect.width}px`
+      canvas.style.height = `${rect.height}px`
+      const ctx = canvas.getContext('2d')
+      ctx.scale(dpr, dpr)
+      ctxRef.current  = ctx
+      sizeRef.current = { w: rect.width, h: rect.height }
+      initGraph()
+    }
+
+    setup()
+    const ro = new ResizeObserver(setup)
+    ro.observe(container)
+    return () => ro.disconnect()
+  }, [initGraph])
+
+  // Physics — radial spring keeps nodes on their ring; strong repulsion spreads them angularly
+  const tick = useCallback(() => {
+    const nodes    = nodesRef.current
+    const drag     = dragRef.current
+    const { w, h } = sizeRef.current
+    const cx = w / 2, cy = h / 2
+
+    const RADIAL_SPRING = 0.055   // pulls node to its ring radius
+    const REP           = 7000    // strong angular repulsion between nodes
+    const FRICTION      = 0.80    // damping (lower = settles faster)
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+
+      // YOU is always pinned to the exact center — no drift possible
+      if (n.fixed) { n.x = cx; n.y = cy; n.vx = 0; n.vy = 0; continue }
+      if (drag.active && drag.nodeId === n.id) continue
+
+      let fx = 0, fy = 0
+
+      // 1. Radial spring: pull toward correct ring radius (keeps orbital shape)
+      const ndx = n.x - cx, ndy = n.y - cy
+      const nd  = Math.sqrt(ndx * ndx + ndy * ndy) || 1
+      const err = nd - n.ringRadius
+      fx -= RADIAL_SPRING * err * (ndx / nd)
+      fy -= RADIAL_SPRING * err * (ndy / nd)
+
+      // 2. Node-to-node repulsion: pushes overlapping/adjacent nodes apart angularly
+      for (let j = 0; j < nodes.length; j++) {
+        if (i === j) continue
+        const o  = nodes[j]
+        const dx = n.x - o.x, dy = n.y - o.y
+        const d2 = dx * dx + dy * dy + 1
+        const d  = Math.sqrt(d2)
+        const minD = n.r + o.r + 28
+        if (d < minD * 5) {
+          const f = REP / d2
+          fx += (dx / d) * f
+          fy += (dy / d) * f
+        }
+      }
+
+      n.vx = (n.vx + fx) * FRICTION
+      n.vy = (n.vy + fy) * FRICTION
+      n.x += n.vx; n.y += n.vy
+    }
+  }, [])
+
+  // Render loop — reads all state from refs
+  useEffect(() => {
+    const loop = (ts) => {
+      const ctx = ctxRef.current
+      if (!ctx) { rafRef.current = requestAnimationFrame(loop); return }
+
+      const { w, h } = sizeRef.current
+      const cx = w / 2, cy = h / 2
+      const md = Math.min(w, h)
+      const t  = ts * 0.001
+      const nodes    = nodesRef.current
+      const edges    = edgesRef.current
+      const hovered  = hoveredRef.current
+      const selId    = selIdRef.current
+      const pathIds  = pathIdsRef.current
+      const cFirst   = connectFirstRef.current
+      const pStart   = pathStartRef.current
+      const curMode  = modeRef.current
+
+      tick()
+
+      // ── Background ──────────────────────────────────────────────
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = '#050f1c'
+      ctx.fillRect(0, 0, w, h)
+
+      // Subtle dot grid
+      ctx.fillStyle = 'rgba(59,130,246,0.07)'
+      for (let gx = 0; gx < w; gx += 40)
+        for (let gy = 0; gy < h; gy += 40) {
+          ctx.beginPath(); ctx.arc(gx, gy, 1, 0, Math.PI * 2); ctx.fill()
+        }
+
+      // ── Rings — radii must match initGraph's ringR constants ────
+      const ringData = [
+        { r: md * 0.20, stroke: 'rgba(239,68,68,0.40)',   fill: 'rgba(239,68,68,0.05)',   label: 'Hot',     lc: 'rgba(239,68,68,0.70)' },
+        { r: md * 0.34, stroke: 'rgba(245,158,11,0.32)',  fill: 'rgba(245,158,11,0.04)',  label: 'Warm',    lc: 'rgba(245,158,11,0.62)' },
+        { r: md * 0.47, stroke: 'rgba(59,130,246,0.26)',  fill: 'rgba(59,130,246,0.03)',  label: 'Fading',  lc: 'rgba(59,130,246,0.55)' },
+        { r: md * 0.59, stroke: 'rgba(107,114,128,0.22)', fill: 'rgba(107,114,128,0.02)', label: 'Distant', lc: 'rgba(107,114,128,0.48)' },
+      ]
+      ringData.forEach(({ r, stroke, fill, label, lc }) => {
+        // Subtle tinted fill area
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2)
+        ctx.fillStyle = fill; ctx.fill()
+        // Dashed ring border
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2)
+        ctx.strokeStyle = stroke; ctx.lineWidth = 1.5
+        ctx.setLineDash([5, 9]); ctx.stroke(); ctx.setLineDash([])
+        // Label at 3 o'clock position
+        ctx.fillStyle = lc; ctx.font = '11px system-ui, sans-serif'
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+        ctx.fillText(label, cx + r + 8, cy)
+      })
+
+      // ── Edges ───────────────────────────────────────────────────
+      edges.forEach(e => {
+        const fn = nodes.find(n => n.id === e.from)
+        const tn = nodes.find(n => n.id === e.to)
+        if (!fn || !tn) return
+
+        const inPath = pathIds.length > 0 &&
+          pathIds.indexOf(fn.id) !== -1 && pathIds.indexOf(tn.id) !== -1 &&
+          Math.abs(pathIds.indexOf(fn.id) - pathIds.indexOf(tn.id)) === 1
+
+        const fc = fn.tier === 'you' ? '#3b82f6' : TIER_META[fn.tier].color
+        const tc2 = tn.tier === 'you' ? '#3b82f6' : TIER_META[tn.tier].color
+
+        if (inPath) {
+          ctx.shadowBlur = 12; ctx.shadowColor = '#f59e0b'
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5
+        } else {
+          ctx.shadowBlur = 0
+          const g = ctx.createLinearGradient(fn.x, fn.y, tn.x, tn.y)
+          g.addColorStop(0, fc + '33'); g.addColorStop(1, tc2 + '33')
+          ctx.strokeStyle = g; ctx.lineWidth = 1
+        }
+        ctx.beginPath(); ctx.moveTo(fn.x, fn.y); ctx.lineTo(tn.x, tn.y); ctx.stroke()
+        ctx.shadowBlur = 0
+      })
+
+      // ── Nodes ───────────────────────────────────────────────────
+      nodes.forEach(node => {
+        const isHov   = hovered === node.id
+        const isSel   = selId   === node.id
+        const inPath  = pathIds.includes(node.id)
+        const isFirst = cFirst  === node.id || pStart === node.id
+        // Each node pulses at a slightly different phase
+        const pulse   = 0.45 + 0.55 * Math.sin(t * 1.8 + (typeof node.id === 'number' ? node.id : 99) * 1.7)
+
+        let fillColor, strokeColor, glowColor
+        if (node.tier === 'you') {
+          fillColor = '#1e3a8a'; strokeColor = '#60a5fa'; glowColor = '#3b82f6'
+        } else {
+          const m = TIER_META[node.tier]
+          fillColor = m.fill; strokeColor = m.color; glowColor = m.glow
+        }
+
+        const activeGlow = isFirst ? '#f59e0b' : inPath ? '#f59e0b' : glowColor
+
+        // ── Pass 1: radial gradient aura (hot/warm/you get a visible halo) ──
+        const auraSize = {
+          you: 18, hot: 16, warm: 12, fading: 7, distant: 4,
+        }[node.tier] ?? 6
+        if (auraSize > 4 || isHov || isSel) {
+          const auraR = node.r + auraSize + (isHov || isSel ? 10 : 0)
+          const aura  = ctx.createRadialGradient(node.x, node.y, node.r * 0.4, node.x, node.y, auraR)
+          const baseA = { you: 0.40, hot: 0.38, warm: 0.28, fading: 0.14, distant: 0.08 }[node.tier] ?? 0.10
+          const a     = Math.round((baseA + 0.15 * pulse) * 255).toString(16).padStart(2, '0')
+          aura.addColorStop(0, activeGlow + a)
+          aura.addColorStop(1, activeGlow + '00')
+          ctx.beginPath(); ctx.arc(node.x, node.y, auraR, 0, Math.PI * 2)
+          ctx.fillStyle = aura; ctx.fill()
+        }
+
+        // ── Pass 2: shadowBlur glow ──────────────────────────────────
+        const baseBlur = { you: 22, hot: 26, warm: 20, fading: 12, distant: 6 }[node.tier] ?? 8
+        ctx.shadowBlur  = (isHov ? 42 : isSel ? 36 : isFirst || inPath ? 32 : baseBlur) * pulse
+        ctx.shadowColor = activeGlow
+
+        // ── Pass 3: node circle ──────────────────────────────────────
+        ctx.beginPath(); ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2)
+        ctx.fillStyle = fillColor; ctx.fill()
+
+        ctx.strokeStyle = isHov || isSel ? '#ffffff' : isFirst ? '#f59e0b' : strokeColor
+        ctx.lineWidth   = isHov || isSel ? 2.5 : 2
+        ctx.stroke()
+        ctx.shadowBlur = 0
+
+        // ── Pass 4: initials text ────────────────────────────────────
+        ctx.fillStyle     = '#ffffff'
+        ctx.font          = `bold ${node.tier === 'you' ? 10 : 9}px system-ui, sans-serif`
+        ctx.textAlign     = 'center'
+        ctx.textBaseline  = 'middle'
+        ctx.fillText(node.initials, node.x, node.y)
+
+        // ── Pass 5: name label — always visible, brighter on hover ──
+        if (node.tier !== 'you') {
+          const labelAlpha = isHov || isSel ? 1.0 : 0.72
+          ctx.fillStyle    = `rgba(210,225,255,${labelAlpha})`
+          ctx.font         = `${isHov || isSel ? 'bold ' : ''}11px system-ui, sans-serif`
+          ctx.textAlign    = 'center'
+          ctx.textBaseline = 'top'
+          // Soft glow behind label text on hover
+          if (isHov || isSel) {
+            ctx.shadowBlur = 10; ctx.shadowColor = glowColor
+          }
+          ctx.fillText(node.name, node.x, node.y + node.r + 5)
+          ctx.shadowBlur = 0
+        }
+      })
+
+      // ── Mode indicators ─────────────────────────────────────────
+      if (curMode === 'connect' && cFirst !== null) {
+        const fn2 = nodes.find(n => n.id === cFirst)
+        if (fn2) {
+          ctx.strokeStyle = 'rgba(245,158,11,0.5)'
+          ctx.lineWidth   = 1.5; ctx.setLineDash([4, 6])
+          ctx.beginPath(); ctx.arc(fn2.x, fn2.y, fn2.r + 8, 0, Math.PI * 2); ctx.stroke()
+          ctx.setLineDash([])
+        }
+      }
+
+      // ── Hover Tooltip ───────────────────────────────────────────
+      if (hovered !== null && curMode === 'default') {
+        const hn = nodes.find(n => n.id === hovered)
+        if (hn && hn.contact) {
+          const c   = hn.contact
+          const tw  = 210, th = 108, pad = 12
+          let tx    = hn.x + hn.r + 12
+          let ty    = hn.y - th / 2
+          if (tx + tw > w - 8) tx = hn.x - hn.r - tw - 12
+          ty = Math.max(8, Math.min(ty, h - th - 8))
+
+          ctx.fillStyle = 'rgba(4,28,57,0.97)'
+          roundRect(ctx, tx, ty, tw, th, 8); ctx.fill()
+          ctx.strokeStyle = TIER_META[getTier(c.warmth)].color + '66'
+          ctx.lineWidth = 1; ctx.stroke()
+
+          ctx.textAlign    = 'left'
+          ctx.textBaseline = 'top'
+          ctx.fillStyle    = '#fff'; ctx.font = 'bold 12px sans-serif'
+          ctx.fillText(c.name, tx + pad, ty + pad)
+          ctx.fillStyle = '#93c5fd'; ctx.font = '10px sans-serif'
+          ctx.fillText(`${c.role} · ${c.company}`, tx + pad, ty + pad + 17)
+          ctx.fillStyle = TIER_META[getTier(c.warmth)].color; ctx.font = 'bold 10px sans-serif'
+          ctx.fillText(`${TIER_META[getTier(c.warmth)].label}  ${c.warmth}/100`, tx + pad, ty + pad + 36)
+          ctx.fillStyle = '#6b7280'; ctx.font = '10px sans-serif'
+          ctx.fillText(`Last contact: ${daysAgo(c.lastContact)}`, tx + pad, ty + pad + 54)
+          ctx.fillText(`${c.meetings.filter(m => m.type === '1:1').length} 1:1s  ·  ${c.interactions.length} interactions`, tx + pad, ty + pad + 70)
+          ctx.fillStyle = '#374151'
+          ctx.fillText('Click to open  ·  Drag to move', tx + pad, ty + pad + 86)
+        }
+      }
+
+      rafRef.current = requestAnimationFrame(loop)
+    }
+    rafRef.current = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(rafRef.current)
+  }, [tick])
+
+  // ── Mouse helpers ──────────────────────────────────────────────
+  const getPos = (e) => {
+    const r = canvasRef.current.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+
+  const hitNode = (pos) => {
+    const nodes = nodesRef.current
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const n = nodes[i]
+      const dx = pos.x - n.x, dy = pos.y - n.y
+      if (Math.sqrt(dx * dx + dy * dy) <= n.r) return n
+    }
+    return null
+  }
+
+  const onMouseMove = useCallback((e) => {
+    const pos = getPos(e)
+    const drag = dragRef.current
+    if (drag.active) {
+      const n = nodesRef.current.find(nd => nd.id === drag.nodeId)
+      if (n && !n.fixed) {
+        n.x = pos.x - drag.ox; n.y = pos.y - drag.oy
+        n.vx = 0; n.vy = 0
+      }
+      return
+    }
+    const hit = hitNode(pos)
+    hoveredRef.current = hit ? hit.id : null
+    canvasRef.current.style.cursor = hit ? 'pointer' : modeRef.current !== 'default' ? 'crosshair' : 'default'
+  }, [])
+
+  const onMouseDown = useCallback((e) => {
+    if (e.button !== 0) return
+    const pos = getPos(e)
+    const n   = hitNode(pos)
+    if (n && !n.fixed) {
+      dragRef.current = { active: true, nodeId: n.id, ox: pos.x - n.x, oy: pos.y - n.y }
+    }
+  }, [])
+
+  const onMouseUp = useCallback(() => {
+    const drag = dragRef.current
+    if (drag.active) {
+      // Persist drag position as new target
+      const n = nodesRef.current.find(nd => nd.id === drag.nodeId)
+      if (n) { n.targetX = n.x; n.targetY = n.y }
+    }
+    dragRef.current = { active: false, nodeId: null, ox: 0, oy: 0 }
+  }, [])
+
+  const onClick = useCallback((e) => {
+    if (dragRef.current.active) return
+    const pos  = getPos(e)
+    const node = hitNode(pos)
+    const cm   = modeRef.current
+
+    if (cm === 'connect') {
+      if (!node) return
+      if (!connectFirstRef.current) {
+        connectFirstRef.current = node.id
+        setConnectStep(1)
+      } else {
+        const a = connectFirstRef.current, b = node.id
+        if (a !== b) {
+          const ka = typeof a === 'number' ? a : 0, kb = typeof b === 'number' ? b : 0
+          const key = `${Math.min(ka, kb)}-${Math.max(ka, kb)}`
+          const exists = edgesRef.current.some(ed =>
+            (ed.from === a && ed.to === b) || (ed.from === b && ed.to === a))
+          if (!exists) edgesRef.current = [...edgesRef.current, { id: `custom-${Date.now()}`, from: a, to: b, custom: true }]
+        }
+        connectFirstRef.current = null
+        setConnectStep(0)
+      }
+      return
+    }
+
+    if (cm === 'pathfinder') {
+      if (!node) {
+        pathStartRef.current = null; pathIdsRef.current = []
+        setPathStatus(''); return
+      }
+      if (!pathStartRef.current) {
+        pathStartRef.current = node.id
+        pathIdsRef.current   = []
+        setPathStatus(`Start: ${node.name || 'You'} — click end node`)
+      } else {
+        const start = pathStartRef.current, end = node.id
+        if (start === end) { pathStartRef.current = null; pathIdsRef.current = []; setPathStatus(''); return }
+
+        // BFS
+        const adj = new Map()
+        nodesRef.current.forEach(n => adj.set(n.id, []))
+        edgesRef.current.forEach(ed => {
+          adj.get(ed.from)?.push(ed.to)
+          adj.get(ed.to)?.push(ed.from)
+        })
+        const queue = [[start]], visited = new Set([start])
+        let found = null
+        while (queue.length && !found) {
+          const path = queue.shift()
+          const last = path[path.length - 1]
+          if (last === end) { found = path; break }
+          for (const nb of (adj.get(last) || []))
+            if (!visited.has(nb)) { visited.add(nb); queue.push([...path, nb]) }
+        }
+
+        pathIdsRef.current = found || []
+        const startNode = nodesRef.current.find(n => n.id === start)
+        if (found) {
+          const names = found.map(id => { const n = nodesRef.current.find(x => x.id === id); return n?.name || n?.initials || id })
+          setPathStatus(`Path: ${names.join(' → ')}`)
+        } else {
+          setPathStatus(`No path found from ${startNode?.name || 'You'} to ${node.name}`)
+        }
+        pathStartRef.current = null
+      }
+      return
+    }
+
+    // Default mode
+    if (!node || node.id === 'you') {
+      selIdRef.current = null; setSelectedContact(null)
+    } else {
+      selIdRef.current = node.id; setSelectedContact(node.contact)
+    }
+  }, [])
+
+  const setModeAndReset = (m) => {
+    modeRef.current       = m
+    connectFirstRef.current = null
+    pathStartRef.current  = null
+    pathIdsRef.current    = []
+    setMode(m); setConnectStep(0); setPathStatus('')
+    if (m !== 'default') { selIdRef.current = null; setSelectedContact(null) }
+  }
+
+  const modeBtn = (key, label, Icon) => (
+    <button key={key} onClick={() => setModeAndReset(key)}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+        mode === key ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+      }`}>
+      <Icon />{label}
+    </button>
+  )
+
+  return (
+    <div className="flex h-full overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Toolbar */}
+        <div className="flex items-center gap-3 px-5 py-3 flex-shrink-0"
+          style={{ background: '#08172a', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          <span className="text-white text-sm font-semibold mr-2">Network</span>
+          <div className="flex gap-2">
+            {modeBtn('default',    'Navigate', IcoCursor)}
+            {modeBtn('connect',    'Connect',  IcoLink)}
+            {modeBtn('pathfinder', 'Path Find',IcoPath)}
+          </div>
+          {connectStep === 1 && <span className="text-amber-400 text-xs ml-2">Select second node to connect…</span>}
+          {pathStatus && <span className="text-blue-300 text-xs ml-2">{pathStatus}</span>}
+          <div className="ml-auto flex items-center gap-3">
+            {Object.entries(TIER_META).map(([k, v]) => (
+              <div key={k} className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full" style={{ background: v.color, boxShadow: `0 0 6px ${v.glow}` }} />
+                <span className="text-gray-400 text-xs">{v.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Canvas */}
+        <div ref={containerRef} className="flex-1 overflow-hidden relative">
+          <canvas ref={canvasRef}
+            onMouseMove={onMouseMove}
+            onMouseDown={onMouseDown}
+            onMouseUp={onMouseUp}
+            onClick={onClick}
+            onMouseLeave={onMouseUp}
+            style={{ display: 'block', width: '100%', height: '100%' }}
+          />
+        </div>
+      </div>
+
+      {/* Side Panel */}
+      {selectedContact && (
+        <ContactPanel contact={selectedContact} onClose={() => { selIdRef.current = null; setSelectedContact(null) }} />
+      )}
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PEOPLE PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function PeoplePage({ contacts }) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [selected, setSelected] = useState(null)
+
+  const visible = contacts
+    .filter(c => filter === 'all' || getTier(c.warmth) === filter)
+    .filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase()) ||
+      c.company.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => b.warmth - a.warmth)
+
+  return (
+    <div className="flex h-full overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="px-6 py-5 flex-shrink-0" style={{ background: '#08172a', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          <h1 className="text-white text-xl font-bold mb-4">People</h1>
+          <div className="flex gap-3">
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="Search by name or company…"
+              className="flex-1 bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500" />
+            <div className="flex gap-1">
+              {['all', 'hot', 'warm', 'fading', 'distant'].map(f => (
+                <button key={f} onClick={() => setFilter(f)}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium capitalize transition-all ${
+                    filter === f ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                  }`}>{f}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto p-6" style={{ background: '#08172a' }}>
+          <div className="grid grid-cols-2 gap-4">
+            {visible.map(c => {
+              const m = tm(c.warmth)
+              return (
+                <div key={c.id} onClick={() => setSelected(selected?.id === c.id ? null : c)}
+                  className="rounded-xl p-4 cursor-pointer hover:bg-white/5 transition-all"
+                  style={{ background: '#0d1f35', border: `1px solid ${selected?.id === c.id ? m.color + '88' : 'rgba(255,255,255,0.07)'}` }}>
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                      style={{ background: m.fill, border: `2px solid ${m.color}`, boxShadow: `0 0 12px ${m.glow}44` }}>
+                      {c.initials}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-white font-semibold text-sm truncate">{c.name}</div>
+                      <div className="text-gray-400 text-xs truncate">{c.role} · {c.company}</div>
+                    </div>
+                    <span className={`ml-auto text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${m.badge}`}>{m.label}</span>
+                  </div>
+                  <WarmthBar score={c.warmth} />
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-gray-600 text-xs">Last: {daysAgo(c.lastContact)}</span>
+                    <span className="text-gray-600 text-xs">{c.warmth}/100</span>
+                  </div>
+                  <div className="flex gap-1 mt-2 flex-wrap">
+                    {c.tags.slice(0, 3).map(t => (
+                      <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-gray-800 text-gray-500">#{t}</span>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+      {selected && <ContactPanel contact={selected} onClose={() => setSelected(null)} />}
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// NUDGES PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function NudgesPage({ contacts }) {
+  const nudges = [
+    ...contacts.filter(c => c.warmth < 50 && c.importance >= 7).map(c => ({
+      contact: c, type: 'reactivate',
+      title: `Reconnect with ${c.name}`,
+      reason: `Warmth dropped to ${c.warmth}. Last contacted ${daysAgo(c.lastContact)}.`,
+      action: 'Send a warm check-in',
+      urgency: 'high',
+    })),
+    ...contacts.filter(c => c.upcomingMeeting).map(c => ({
+      contact: c, type: 'prep',
+      title: `Prep for ${c.name} on ${fmtDate(c.upcomingMeeting.date)}`,
+      reason: `${c.upcomingMeeting.topic} — ${daysUntil(c.upcomingMeeting.date)}`,
+      action: 'Review notes & context',
+      urgency: 'medium',
+    })),
+    ...contacts.filter(c => {
+      const bday = c.importantDates?.birthday
+      if (!bday) return false
+      const next = new Date(bday); next.setFullYear(2026)
+      const d = Math.round((next - APP_TODAY) / 86400000)
+      return d >= 0 && d <= 14
+    }).map(c => ({
+      contact: c, type: 'birthday',
+      title: `${c.name}'s birthday coming up`,
+      reason: `Birthday on ${fmtDate(c.importantDates.birthday)}`,
+      action: 'Send a note',
+      urgency: 'low',
+    })),
+  ]
+
+  const urgencyColor = { high: '#ef4444', medium: '#f59e0b', low: '#3b82f6' }
+  const urgencyBg    = { high: 'bg-red-900/30 border-red-700/30', medium: 'bg-amber-900/30 border-amber-700/30', low: 'bg-blue-900/30 border-blue-700/30' }
+
+  return (
+    <div className="p-6 overflow-y-auto h-full" style={{ background: '#08172a' }}>
+      <div className="mb-6">
+        <h1 className="text-white text-xl font-bold">Nudges</h1>
+        <p className="text-gray-400 text-sm mt-1">Relationship actions prioritized for you today</p>
+      </div>
+      <div className="space-y-3">
+        {nudges.map((n, i) => (
+          <div key={i} className={`rounded-xl p-4 border ${urgencyBg[n.urgency]}`}>
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                style={{ background: tm(n.contact.warmth).fill, border: `1.5px solid ${tm(n.contact.warmth).color}` }}>
+                {n.contact.initials}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-white font-semibold text-sm">{n.title}</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: urgencyColor[n.urgency] + '33', color: urgencyColor[n.urgency] }}>{n.urgency}</span>
+                </div>
+                <p className="text-gray-400 text-xs mb-2">{n.reason}</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500 text-xs">Suggested: {n.action}</span>
+                  <button className="text-xs px-3 py-1 rounded-lg bg-blue-600/30 text-blue-300 border border-blue-600/30 hover:bg-blue-600/50 transition-colors ml-auto">
+                    Act Now
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+        {nudges.length === 0 && (
+          <div className="text-center py-16 text-gray-600">
+            <div className="text-4xl mb-3">🎉</div>
+            <div className="text-lg font-medium">All caught up!</div>
+            <div className="text-sm mt-1">No nudges right now. Check back later.</div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INTROS PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function IntrosPage({ contacts }) {
+  const opportunities = [
+    { from: contacts[0], to: contacts[1], reason: 'Both in fintech; Sarah → Marcus intro already happened. Reinforce with context update.' },
+    { from: contacts[2], to: contacts[1], reason: 'Priya (Salesforce) + Marcus (Sequoia) — enterprise SaaS partnership angle for Sequoia portfolio.' },
+    { from: contacts[3], to: contacts[5], reason: 'James (CTO) ↔ David Park (Angel) — both in Austin tech scene, strong overlap.' },
+    { from: contacts[4], to: contacts[2], reason: 'Elena (CMO) → Priya (Salesforce Partnerships) — co-marketing opportunity.' },
+  ]
+  return (
+    <div className="p-6 overflow-y-auto h-full" style={{ background: '#08172a' }}>
+      <div className="mb-6">
+        <h1 className="text-white text-xl font-bold">Introductions</h1>
+        <p className="text-gray-400 text-sm mt-1">High-value connections you can facilitate</p>
+      </div>
+      <div className="space-y-4">
+        {opportunities.map((o, i) => (
+          <div key={i} className="rounded-xl p-5" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                  style={{ background: tm(o.from.warmth).fill, border: `1.5px solid ${tm(o.from.warmth).color}` }}>
+                  {o.from.initials}
+                </div>
+                <div>
+                  <div className="text-white text-sm font-medium">{o.from.name}</div>
+                  <div className="text-gray-500 text-xs">{o.from.company}</div>
+                </div>
+              </div>
+              <div className="text-blue-400 text-lg mx-2">⇄</div>
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                  style={{ background: tm(o.to.warmth).fill, border: `1.5px solid ${tm(o.to.warmth).color}` }}>
+                  {o.to.initials}
+                </div>
+                <div>
+                  <div className="text-white text-sm font-medium">{o.to.name}</div>
+                  <div className="text-gray-500 text-xs">{o.to.company}</div>
+                </div>
+              </div>
+              <button className="ml-auto text-xs px-3 py-1.5 rounded-lg bg-blue-600/30 text-blue-300 border border-blue-600/30 hover:bg-blue-600/50 transition-colors">
+                Draft Intro
+              </button>
+            </div>
+            <p className="text-gray-400 text-xs leading-relaxed">{o.reason}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// MEETINGS PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function MeetingsPage({ contacts }) {
+  const upcoming = contacts.filter(c => c.upcomingMeeting)
+    .map(c => ({ ...c.upcomingMeeting, contact: c }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+
+  const past = contacts.flatMap(c => c.meetings.map(m => ({ ...m, contact: c })))
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+
+  return (
+    <div className="p-6 overflow-y-auto h-full" style={{ background: '#08172a' }}>
+      <h1 className="text-white text-xl font-bold mb-6">Meetings</h1>
+      <div className="grid grid-cols-2 gap-6">
+        <div>
+          <h2 className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-3">Upcoming</h2>
+          <div className="space-y-3">
+            {upcoming.map((m, i) => (
+              <div key={i} className="rounded-xl p-4" style={{ background: '#0d1f35', border: '1px solid rgba(59,130,246,0.2)' }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                    style={{ background: tm(m.contact.warmth).fill, border: `1.5px solid ${tm(m.contact.warmth).color}` }}>
+                    {m.contact.initials}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-white text-sm font-semibold">{m.contact.name}</div>
+                    <div className="text-gray-400 text-xs">{m.topic}</div>
+                  </div>
+                  <div>
+                    <div className="text-blue-400 text-xs font-semibold">{daysUntil(m.date)}</div>
+                    <div className="text-gray-600 text-xs text-right">{m.type}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h2 className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-3">Past Meetings</h2>
+          <div className="space-y-2">
+            {past.map((m, i) => (
+              <div key={i} className="flex items-center gap-3 py-2.5 px-4 rounded-lg hover:bg-white/5 transition-colors"
+                style={{ border: '1px solid rgba(255,255,255,0.05)' }}>
+                <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                  style={{ background: tm(m.contact.warmth).fill }}>
+                  {m.contact.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-gray-300 text-xs font-medium">{m.contact.name} · {m.topic}</div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-xs px-1.5 py-0.5 rounded" style={{
+                    background: m.type === '1:1' ? '#1e3a5f' : '#1f2937',
+                    color: m.type === '1:1' ? '#93c5fd' : '#9ca3af',
+                  }}>{m.type}</span>
+                  <span className="text-gray-600 text-xs">{daysAgo(m.date)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DRAFTS PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function DraftsPage({ contacts }) {
+  const drafts = contacts.flatMap(c => c.drafts.map(d => ({ ...d, contact: c })))
+  const [active, setActive] = useState(drafts[0] || null)
+  return (
+    <div className="flex h-full overflow-hidden" style={{ background: '#08172a' }}>
+      <div className="w-72 flex-shrink-0 overflow-y-auto" style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-5 py-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          <h1 className="text-white text-lg font-bold">Drafts</h1>
+          <p className="text-gray-500 text-xs mt-1">{drafts.length} saved</p>
+        </div>
+        <div className="divide-y divide-white/5">
+          {drafts.map((d, i) => (
+            <div key={i} onClick={() => setActive(d)}
+              className={`px-5 py-4 cursor-pointer transition-colors ${active === d ? 'bg-blue-900/30' : 'hover:bg-white/5'}`}>
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                  style={{ background: tm(d.contact.warmth).fill }}>
+                  {d.contact.initials}
+                </div>
+                <span className="text-white text-sm font-medium truncate">{d.contact.name}</span>
+              </div>
+              <div className="text-blue-300 text-xs truncate">{d.subject}</div>
+              <div className="text-gray-600 text-xs mt-1 truncate">{d.preview}</div>
+            </div>
+          ))}
+          {drafts.length === 0 && <div className="px-5 py-6 text-gray-600 text-sm">No drafts yet</div>}
+        </div>
+      </div>
+      <div className="flex-1 flex flex-col">
+        {active ? (
+          <>
+            <div className="px-6 py-4 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-gray-400 text-sm">To:</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                    style={{ background: tm(active.contact.warmth).fill }}>
+                    {active.contact.initials}
+                  </div>
+                  <span className="text-white text-sm">{active.contact.name} &lt;{active.contact.email}&gt;</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 text-sm">Subject:</span>
+                <span className="text-white text-sm">{active.subject}</span>
+              </div>
+            </div>
+            <div className="flex-1 p-6">
+              <div className="text-gray-300 text-sm leading-relaxed">{active.preview}</div>
+              <div className="text-gray-600 text-xs mt-3">Continue editing in your mail client…</div>
+            </div>
+            <div className="px-6 py-4 flex gap-3 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+              <button className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors">Send</button>
+              <button className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">Edit</button>
+              <button className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors ml-auto">Delete</button>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-gray-600">
+            <div className="text-center">
+              <div className="text-4xl mb-3">✉️</div>
+              <div className="text-sm">Select a draft to preview</div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// GOALS PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function GoalsPage({ contacts }) {
+  const goals = [
+    { title: 'Close Series A', category: 'Fundraising', progress: 65, target: 'Q2 2026', contacts: [contacts[1], contacts[5]], notes: 'Term sheet from Sequoia in hand. Finalizing legal review.' },
+    { title: 'Sign 3 Enterprise Partnerships', category: 'Partnerships', progress: 33, target: 'Q3 2026', contacts: [contacts[2]], notes: 'Salesforce partnership in LOI phase. 2 more prospects needed.' },
+    { title: 'Build Technical Advisory Board', category: 'Team', progress: 50, target: 'Q2 2026', contacts: [contacts[3]], notes: 'James Okafor as first advisor. Need 1 more for ML/AI.' },
+    { title: 'Expand to 50 Strong Relationships', category: 'Network', progress: 16, target: 'EOY 2026', contacts: [], notes: '8 contacts now. Target 50 with avg warmth > 60.' },
+  ]
+
+  const categoryColors = { Fundraising: '#ef4444', Partnerships: '#f59e0b', Team: '#8b5cf6', Network: '#3b82f6' }
+
+  return (
+    <div className="p-6 overflow-y-auto h-full" style={{ background: '#08172a' }}>
+      <div className="mb-6">
+        <h1 className="text-white text-xl font-bold">Goals</h1>
+        <p className="text-gray-400 text-sm mt-1">Relationship goals tied to business outcomes</p>
+      </div>
+      <div className="space-y-4">
+        {goals.map((g, i) => {
+          const color = categoryColors[g.category] || '#3b82f6'
+          return (
+            <div key={i} className="rounded-xl p-5" style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="text-white font-semibold">{g.title}</h3>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: color + '22', color }}>
+                      {g.category}
+                    </span>
+                  </div>
+                  <p className="text-gray-400 text-xs">{g.notes}</p>
+                </div>
+                <span className="text-gray-500 text-xs flex-shrink-0 ml-4">Target: {g.target}</span>
+              </div>
+              <div className="mb-3">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-gray-500 text-xs">Progress</span>
+                  <span className="font-semibold text-xs" style={{ color }}>{g.progress}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${g.progress}%`, background: color, boxShadow: `0 0 8px ${color}66` }} />
+                </div>
+              </div>
+              {g.contacts.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-600 text-xs">Key contacts:</span>
+                  {g.contacts.map(c => (
+                    <div key={c.id} className="flex items-center gap-1">
+                      <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                        style={{ background: tm(c.warmth).fill, border: `1px solid ${tm(c.warmth).color}` }}>
+                        {c.initials[0]}
+                      </div>
+                      <span className="text-gray-400 text-xs">{c.name.split(' ')[0]}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CSV PARSER  (pure, no libraries)
+// ══════════════════════════════════════════════════════════════════════════════
+
+// Splits one CSV line, respecting double-quoted fields that may contain commas.
+function splitCSVLine(line) {
+  const cols = []
+  let cur = '', inQ = false
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (ch === '"') {
+      // Handle escaped quotes ("")
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++ }
+      else inQ = !inQ
+    } else if (ch === ',' && !inQ) {
+      cols.push(cur.trim()); cur = ''
+    } else {
+      cur += ch
+    }
+  }
+  cols.push(cur.trim())
+  return cols
+}
+
+// Convert a LinkedIn date string ("15 Jan 2023" / "2023-01-15" / etc.) → "YYYY-MM-DD"
+function parseLiDate(str) {
+  if (!str) return null
+  const d = new Date(str)
+  if (!isNaN(d.getTime())) return d.toISOString().split('T')[0]
+  return null
+}
+
+// Returns { rows: [...], error: string|null }
+function parseLinkedInCSV(text) {
+  const lines = text.split(/\r?\n/)
+
+  // Find the header row — LinkedIn sometimes prepends "Notes:" preamble lines
+  let headerIdx = -1
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase()
+    if (low.includes('first name') || low.includes('firstname')) {
+      headerIdx = i; break
+    }
+  }
+  if (headerIdx === -1) {
+    return { rows: [], error: 'Could not find LinkedIn column headers (First Name, Last Name…). Make sure this is a LinkedIn Connections export.' }
+  }
+
+  const headers = splitCSVLine(lines[headerIdx]).map(h =>
+    h.toLowerCase().replace(/[^a-z]/g, '')
+  )
+
+  // Flexible column resolver — tolerates minor header variations
+  const colIdx = (...candidates) => {
+    for (const c of candidates) {
+      const idx = headers.indexOf(c.toLowerCase().replace(/[^a-z]/g, ''))
+      if (idx !== -1) return idx
+    }
+    return -1
+  }
+
+  const COL = {
+    first:  colIdx('First Name', 'FirstName', 'first'),
+    last:   colIdx('Last Name', 'LastName', 'last'),
+    email:  colIdx('Email Address', 'Email', 'EmailAddress'),
+    co:     colIdx('Company', 'Organization', 'org'),
+    pos:    colIdx('Position', 'Title', 'JobTitle', 'role'),
+    date:   colIdx('Connected On', 'ConnectedOn', 'Connection Date', 'Date'),
+  }
+
+  const rows = []
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const line = lines[i].trim()
+    if (!line) continue
+    const cells = splitCSVLine(line)
+
+    const first = COL.first >= 0 ? (cells[COL.first] || '') : ''
+    const last  = COL.last  >= 0 ? (cells[COL.last]  || '') : ''
+    const name  = `${first} ${last}`.trim()
+    if (!name) continue
+
+    const email     = COL.email >= 0 ? (cells[COL.email] || '').toLowerCase().trim() : ''
+    const company   = COL.co  >= 0 ? (cells[COL.co]  || '').trim() : ''
+    const role      = COL.pos >= 0 ? (cells[COL.pos] || '').trim() : ''
+    const rawDate   = COL.date >= 0 ? (cells[COL.date] || '').trim() : ''
+    const lastContact = parseLiDate(rawDate) || APP_TODAY.toISOString().split('T')[0]
+
+    rows.push({ name, email, company, role, lastContact, rawDate })
+  }
+
+  if (rows.length === 0) {
+    return { rows: [], error: 'No contacts found. The file may be empty or formatted differently than expected.' }
+  }
+  return { rows, error: null }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// IMPORT PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function ImportPage({ contacts, onImport }) {
+  const [stage, setStage]         = useState('idle')   // 'idle' | 'preview' | 'done'
+  const [dragActive, setDragActive] = useState(false)
+  const [rows, setRows]           = useState([])
+  const [parseError, setParseError] = useState(null)
+  const [doneCount, setDoneCount] = useState(0)
+  const fileInputRef              = useRef(null)
+
+  // Classify parsed rows against existing contacts
+  const classified = rows.map(r => {
+    const dup = contacts.some(c =>
+      (r.email && c.email && r.email === c.email.toLowerCase().trim()) ||
+      r.name.toLowerCase() === c.name.toLowerCase()
+    )
+    return { ...r, dup }
+  })
+  const newRows  = classified.filter(r => !r.dup)
+  const dupRows  = classified.filter(r =>  r.dup)
+
+  const processFile = (file) => {
+    setParseError(null)
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setParseError('Please upload a .csv file. Export your connections from LinkedIn Settings → Data Privacy → Get a copy of your data.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const { rows: parsed, error } = parseLinkedInCSV(e.target.result)
+      if (error) { setParseError(error); return }
+      setRows(parsed)
+      setStage('preview')
+    }
+    reader.onerror = () => setParseError('Could not read the file. Please try again.')
+    reader.readAsText(file)
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault(); setDragActive(false)
+    processFile(e.dataTransfer.files[0])
+  }
+  const handleFileInput = (e) => processFile(e.target.files[0])
+
+  const handleConfirm = () => {
+    const toAdd = newRows.map((r, i) => {
+      const words = r.name.trim().split(/\s+/)
+      const initials = words.map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+      return {
+        id: Date.now() + i,
+        name: r.name,
+        role: r.role || 'LinkedIn Connection',
+        company: r.company || '',
+        initials,
+        email: r.email || '',
+        location: '',
+        lastContact: r.lastContact,
+        meetings: [],
+        interactions: [{ date: r.lastContact, type: 'linkedin', note: 'Connected on LinkedIn' }],
+        sharedInterests: [],
+        importantDates: {},
+        importance: 5,
+        notes: `Imported from LinkedIn.${r.rawDate ? ' Connected on ' + r.rawDate + '.' : ''}`,
+        tags: ['linkedin-import'],
+        connections: [],
+        upcomingMeeting: null,
+        drafts: [],
+        warmth: 50,
+      }
+    })
+    onImport(toAdd)
+    setDoneCount(toAdd.length)
+    setStage('done')
+  }
+
+  const reset = () => {
+    setStage('idle'); setRows([]); setParseError(null); setDoneCount(0)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  // ── Security badges ──────────────────────────────────────────────────────
+  const BADGES = [
+    { icon: '🔒', label: 'Local processing only',   sub: 'All parsing runs in your browser tab' },
+    { icon: '🚫', label: 'No server upload',         sub: 'Your CSV never touches any server' },
+    { icon: '🛡️', label: 'You control your data',   sub: 'Delete any contact at any time' },
+  ]
+
+  // ── Done screen ──────────────────────────────────────────────────────────
+  if (stage === 'done') {
+    return (
+      <div className="h-full overflow-y-auto p-8 flex flex-col items-center justify-center" style={{ background: '#08172a' }}>
+        <div className="w-full max-w-lg text-center">
+          <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
+            style={{ background: 'rgba(34,197,94,0.15)', border: '2px solid rgba(34,197,94,0.4)' }}>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <h2 className="text-white text-2xl font-bold mb-2">Import complete</h2>
+          <p className="text-gray-400 text-base mb-1">
+            <span className="text-green-400 font-semibold text-xl">{doneCount}</span> contact{doneCount !== 1 ? 's' : ''} added to Conecta
+          </p>
+          <p className="text-gray-600 text-sm mb-8">
+            Each imported contact starts with a warmth score of 50. Interact with them to build warmth over time.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <button onClick={() => {}} className="px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors">
+              View in People
+            </button>
+            <button onClick={reset} className="px-5 py-2.5 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">
+              Import more
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Preview screen ───────────────────────────────────────────────────────
+  if (stage === 'preview') {
+    return (
+      <div className="h-full overflow-y-auto" style={{ background: '#08172a' }}>
+        <div className="max-w-4xl mx-auto p-6">
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-6">
+            <button onClick={reset}
+              className="text-gray-500 hover:text-gray-300 transition-colors text-sm flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              Back
+            </button>
+            <span className="text-gray-600">/</span>
+            <h1 className="text-white font-semibold">Review Import</h1>
+          </div>
+
+          {/* Summary bar */}
+          <div className="rounded-xl p-4 mb-5 flex items-center gap-6"
+            style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-green-500/20 border border-green-500/40 flex items-center justify-center">
+                <IcoCheck size={14} />
+              </div>
+              <div>
+                <div className="text-green-400 font-bold text-lg leading-none">{newRows.length}</div>
+                <div className="text-gray-500 text-xs mt-0.5">new contact{newRows.length !== 1 ? 's' : ''}</div>
+              </div>
+            </div>
+            <div className="w-px h-8 bg-white/10" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><path d="M12 8v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              </div>
+              <div>
+                <div className="text-amber-400 font-bold text-lg leading-none">{dupRows.length}</div>
+                <div className="text-gray-500 text-xs mt-0.5">already in Conecta</div>
+              </div>
+            </div>
+            <div className="w-px h-8 bg-white/10" />
+            <div className="text-gray-500 text-sm">
+              {classified.length} total rows parsed from CSV
+            </div>
+            <div className="ml-auto flex gap-3">
+              <button onClick={reset}
+                className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirm}
+                disabled={newRows.length === 0}
+                className="px-5 py-2 rounded-lg text-sm font-semibold transition-all"
+                style={{
+                  background: newRows.length > 0 ? '#2563eb' : '#1e3a5f',
+                  color: newRows.length > 0 ? '#fff' : '#4b6a8a',
+                  cursor: newRows.length > 0 ? 'pointer' : 'not-allowed',
+                }}>
+                Add {newRows.length} contact{newRows.length !== 1 ? 's' : ''}
+              </button>
+            </div>
+          </div>
+
+          {newRows.length === 0 && (
+            <div className="rounded-xl p-5 mb-5 flex items-center gap-3"
+              style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)' }}>
+              <span className="text-2xl">ℹ️</span>
+              <div>
+                <div className="text-amber-300 font-medium text-sm">All contacts already exist</div>
+                <div className="text-gray-500 text-xs mt-0.5">Every person in this CSV is already in your Conecta network.</div>
+              </div>
+            </div>
+          )}
+
+          {/* Table */}
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr style={{ background: '#0a1c30', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                  <th className="text-left text-gray-500 text-xs font-semibold uppercase tracking-wide px-4 py-3">Name</th>
+                  <th className="text-left text-gray-500 text-xs font-semibold uppercase tracking-wide px-4 py-3">Position</th>
+                  <th className="text-left text-gray-500 text-xs font-semibold uppercase tracking-wide px-4 py-3">Company</th>
+                  <th className="text-left text-gray-500 text-xs font-semibold uppercase tracking-wide px-4 py-3">Connected On</th>
+                  <th className="text-left text-gray-500 text-xs font-semibold uppercase tracking-wide px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {classified.map((r, i) => (
+                  <tr key={i}
+                    className="transition-colors hover:bg-white/[0.03]"
+                    style={{
+                      background: r.dup ? 'rgba(107,114,128,0.04)' : 'transparent',
+                      borderBottom: '1px solid rgba(255,255,255,0.04)',
+                      opacity: r.dup ? 0.6 : 1,
+                    }}>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                          style={{
+                            background: r.dup ? '#1f2937' : '#1e3a5f',
+                            border: `1px solid ${r.dup ? '#374151' : '#2563eb'}`,
+                            color: r.dup ? '#9ca3af' : '#93c5fd',
+                          }}>
+                          {r.name.split(' ').map(w => w[0]).filter(Boolean).slice(0,2).join('').toUpperCase()}
+                        </div>
+                        <div>
+                          <div className={`font-medium ${r.dup ? 'text-gray-500' : 'text-white'}`}>{r.name}</div>
+                          {r.email && <div className="text-gray-600 text-xs truncate max-w-[180px]">{r.email}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-400 max-w-[160px]">
+                      <div className="truncate">{r.role || <span className="text-gray-700">—</span>}</div>
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-400 max-w-[140px]">
+                      <div className="truncate">{r.company || <span className="text-gray-700">—</span>}</div>
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-500 text-xs whitespace-nowrap">
+                      {r.rawDate || r.lastContact}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {r.dup
+                        ? <span className="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700">Already added</span>
+                        : <span className="text-xs px-2 py-0.5 rounded-full bg-green-900/40 text-green-400 border border-green-800/50">New</span>
+                      }
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Bottom action bar (sticky feel) */}
+          <div className="flex justify-end gap-3 mt-5 pb-4">
+            <button onClick={reset}
+              className="px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm hover:bg-white/20 transition-colors">
+              Cancel
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={newRows.length === 0}
+              className="px-6 py-2.5 rounded-lg text-sm font-semibold transition-all"
+              style={{
+                background: newRows.length > 0 ? '#2563eb' : '#1e3a5f',
+                color: newRows.length > 0 ? '#fff' : '#4b6a8a',
+                cursor: newRows.length > 0 ? 'pointer' : 'not-allowed',
+              }}>
+              Confirm — add {newRows.length} contact{newRows.length !== 1 ? 's' : ''}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Idle / upload screen ─────────────────────────────────────────────────
+  return (
+    <div className="h-full overflow-y-auto" style={{ background: '#08172a' }}>
+      <div className="max-w-2xl mx-auto p-6">
+
+        {/* Page header */}
+        <div className="mb-7">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)' }}>
+              <IcoShield size={18} />
+            </div>
+            <h1 className="text-white text-xl font-bold">Import LinkedIn Connections</h1>
+          </div>
+          <p className="text-gray-400 text-sm leading-relaxed">
+            Bring your LinkedIn network into Conecta in seconds. Export your connections CSV from LinkedIn and drop it here.
+          </p>
+        </div>
+
+        {/* ── Security notice card ─────────────────────────────────── */}
+        <div className="rounded-2xl p-5 mb-6"
+          style={{ background: 'rgba(34,197,94,0.06)', border: '1.5px solid rgba(34,197,94,0.25)' }}>
+          <div className="flex items-start gap-4 mb-4">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
+              style={{ background: 'rgba(34,197,94,0.18)', border: '1px solid rgba(34,197,94,0.4)' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(34,197,94,0.25)" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points="9 12 11 14 15 10" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div className="text-green-400 font-semibold text-base mb-1">Your data never leaves your device</div>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                LinkedIn connections are processed entirely in your browser. Nothing is uploaded to any server.
+                Your CSV is read locally by JavaScript, parsed in memory, and then discarded — Conecta never sees the raw file.
+              </p>
+            </div>
+          </div>
+
+          {/* Security badges */}
+          <div className="grid grid-cols-3 gap-3 mt-1">
+            {BADGES.map(({ icon, label, sub }) => (
+              <div key={label} className="rounded-xl p-3 flex flex-col gap-1"
+                style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.18)' }}>
+                <div className="flex items-center gap-2">
+                  <span className="text-base leading-none">{icon}</span>
+                  <span className="text-green-300 text-xs font-semibold leading-tight">{label}</span>
+                </div>
+                <p className="text-gray-500 text-xs leading-snug pl-6">{sub}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── How to export ────────────────────────────────────────── */}
+        <div className="rounded-xl p-4 mb-6"
+          style={{ background: '#0d1f35', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-3">How to export from LinkedIn</div>
+          <ol className="space-y-2">
+            {[
+              'Go to LinkedIn → Me → Settings & Privacy',
+              'Click "Data Privacy" → "Get a copy of your data"',
+              'Select "Connections" and request the archive',
+              'Download the email → open the zip → find Connections.csv',
+              'Drop that file in the upload area below',
+            ].map((step, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
+                  style={{ background: '#1e3a5f', color: '#60a5fa', border: '1px solid #2563eb' }}>
+                  {i + 1}
+                </span>
+                <span className="text-gray-400 text-sm">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {/* ── Drop zone ────────────────────────────────────────────── */}
+        <div
+          onDragOver={e => { e.preventDefault(); setDragActive(true) }}
+          onDragEnter={() => setDragActive(true)}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className="rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer transition-all duration-200"
+          style={{
+            minHeight: 180,
+            border: dragActive
+              ? '2px solid #2563eb'
+              : parseError
+              ? '2px solid rgba(239,68,68,0.5)'
+              : '2px dashed rgba(59,130,246,0.3)',
+            background: dragActive
+              ? 'rgba(37,99,235,0.08)'
+              : parseError
+              ? 'rgba(239,68,68,0.05)'
+              : 'rgba(59,130,246,0.04)',
+          }}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={handleFileInput}
+          />
+
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center transition-all"
+            style={{
+              background: dragActive ? 'rgba(37,99,235,0.2)' : 'rgba(59,130,246,0.1)',
+              border: `1px solid ${dragActive ? '#2563eb' : 'rgba(59,130,246,0.25)'}`,
+              color: dragActive ? '#60a5fa' : '#3b82f6',
+            }}>
+            <IcoUpload size={26} />
+          </div>
+
+          <div className="text-center">
+            <div className="text-white font-semibold text-base mb-1">
+              {dragActive ? 'Drop your CSV here' : 'Drop Connections.csv here'}
+            </div>
+            <div className="text-gray-500 text-sm">
+              or <span className="text-blue-400 underline underline-offset-2">click to browse</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span className="text-gray-600 text-xs">.csv only · LinkedIn Connections export</span>
+          </div>
+        </div>
+
+        {/* Error message */}
+        {parseError && (
+          <div className="mt-4 rounded-xl p-4 flex items-start gap-3"
+            style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" className="flex-shrink-0 mt-0.5">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>
+              <div className="text-red-400 font-medium text-sm mb-0.5">Could not parse file</div>
+              <div className="text-gray-500 text-xs leading-relaxed">{parseError}</div>
+            </div>
+          </div>
+        )}
+
+        {/* Privacy footnote */}
+        <p className="text-center text-gray-700 text-xs mt-6 leading-relaxed">
+          Conecta is fully client-side. This page has no backend. Your connections file is
+          never transmitted, stored, or logged anywhere outside your browser.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// APP
+// ══════════════════════════════════════════════════════════════════════════════
+export default function App() {
+  const [page, setPage]         = useState('Dashboard')
+  const [contacts, setContacts] = useState(CONTACTS)
+
+  const handleImport = useCallback((newContacts) => {
+    setContacts(prev => [...prev, ...newContacts])
+  }, [])
+
+  const pages = {
+    Dashboard: <Dashboard contacts={contacts} />,
+    Nudges:    <NudgesPage contacts={contacts} />,
+    People:    <PeoplePage contacts={contacts} />,
+    Network:   <NetworkGraph contacts={contacts} />,
+    Intros:    <IntrosPage contacts={contacts} />,
+    Meetings:  <MeetingsPage contacts={contacts} />,
+    Drafts:    <DraftsPage contacts={contacts} />,
+    Goals:     <GoalsPage contacts={contacts} />,
+    Import:    <ImportPage contacts={contacts} onImport={handleImport} />,
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden" style={{ background: '#08172a', color: 'white' }}>
+      <Sidebar page={page} onNav={setPage} />
+      <main className="flex-1 overflow-hidden">
+        {pages[page]}
+      </main>
+    </div>
+  )
+}
