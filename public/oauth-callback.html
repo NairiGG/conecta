@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Signing in…</title>
+  <style>
+    body { margin: 0; display: flex; align-items: center; justify-content: center;
+           height: 100vh; font-family: system-ui, sans-serif; background: #08172a; color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <p>Completing sign-in…</p>
+  <script>
+    (function () {
+      var hash = window.location.hash.substring(1);
+      var params = new URLSearchParams(hash);
+      var accessToken = params.get('access_token');
+      var error = params.get('error') || params.get('error_description');
+
+      if (window.opener && window.opener.postMessage) {
+        window.opener.postMessage(
+          { type: 'google-oauth', accessToken: accessToken || null, error: error || null },
+          window.location.origin
+        );
+      }
+      window.close();
+    })();
+  </script>
+</body>
+</html>
